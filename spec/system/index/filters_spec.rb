@@ -396,6 +396,45 @@ RSpec.describe "Index filters", type: :system do
     expect(page).to have_no_css(".data-table td", exact_text: starred.title)
   end
 
+  context "with a numeric range filter" do
+    before { Post.create!([1, 2, 5, 6, 7].map { |position| { title: "Post #{position}", position: position } }) }
+
+    it "includes the bounds by default" do
+      register_posts { filter :position, as: :numeric_range }
+
+      visit admin_posts_path
+
+      expect(page).to have_text("Showing all 5")
+      expect(page).to have_css(".filters-form-field.numeric_range label", exact_text: "Position")
+
+      fill_in "From", with: "2"
+      fill_in "To", with: "6"
+      click_button "Filter"
+
+      expect(page).to have_table_rows(3)
+      expect(page).to have_css(".data-table td", exact_text: "Post 2")
+      expect(page).to have_css(".data-table td", exact_text: "Post 6")
+      expect(page).to have_no_css(".data-table td", exact_text: "Post 1")
+      expect(page).to have_no_css(".data-table td", exact_text: "Post 7")
+      expect_current_filter("position_gteq", "2")
+      expect_current_filter("position_lteq", "6")
+    end
+
+    it "leaves the bounds out when the predicates are exclusive" do
+      register_posts { filter :position, as: :numeric_range, filters: [:gt, :lt] }
+
+      visit admin_posts_path
+      fill_in "From", with: "2"
+      fill_in "To", with: "6"
+      click_button "Filter"
+
+      expect(page).to have_table_rows(1)
+      expect(page).to have_css(".data-table td", exact_text: "Post 5")
+      expect_current_filter("position_gt", "2")
+      expect_current_filter("position_lt", "6")
+    end
+  end
+
   it "keeps a counter-like attribute available as a numeric filter" do
     author
     register_resources { ActiveAdmin.register User }
