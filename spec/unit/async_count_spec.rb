@@ -25,10 +25,9 @@ RSpec.describe ActiveAdmin::AsyncCount do
       described_class.new(collection)
     end
 
-    it "raises an error when ActiveRecord async_count is unavailable", unless: Post.respond_to?(:async_count) do
-      expect do
-        described_class.new(collection)
-      end.to raise_error(ActiveAdmin::AsyncCount::NotSupportedError, %r{does not support :async_count})
+    it "raises an error for a collection without async_count" do
+      expect { described_class.new([]) }
+        .to raise_error(ActiveAdmin::AsyncCount::NotSupportedError, "[] does not support :async_count")
     end
   end
 
