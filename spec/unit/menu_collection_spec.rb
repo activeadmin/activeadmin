@@ -47,6 +47,19 @@ RSpec.describe ActiveAdmin::MenuCollection do
     end
   end
 
+  describe "#menu" do
+    it "returns the configured menu when called without a block" do
+      configured_menu = menus.menu(:reports) do |menu|
+        menu.add label: "Sales", url: "/sales"
+      end
+
+      menu = menus.menu(:reports)
+
+      expect(menu).to equal(configured_menu)
+      expect(menu["Sales"].url).to eq("/sales")
+    end
+  end
+
   describe "#on_build" do
     it "runs a callback when fetching a menu" do
       menus.on_build do |m|
