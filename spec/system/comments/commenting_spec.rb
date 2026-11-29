@@ -34,6 +34,19 @@ RSpec.describe "Comments", type: :system do
     expect(page).to have_css("[data-test-comment-container]", text: "admin@example.com")
   end
 
+  it "uses root routes for comments on a resource registered without a namespace" do
+    register_resources { ActiveAdmin.register(Post, namespace: false) }
+
+    visit post_path(post)
+    expect(page).to have_css("form[action='/comments']")
+    fill_in "comment_body", with: "Comment on a root resource"
+    click_button "Add Comment"
+
+    comment = ActiveAdmin::Comment.find_by!(resource: post, namespace: "root", body: "Comment on a root resource")
+    expect(page).to have_current_path(post_path(post))
+    expect(page).to have_link("Delete Comment", href: comment_path(comment, return_to: "back"), exact: true)
+  end
+
   it "renders a resource with comments turned off" do
     register_resources do
       ActiveAdmin.register Post do
