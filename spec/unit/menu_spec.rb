@@ -31,6 +31,16 @@ RSpec.describe ActiveAdmin::Menu do
   end
 
   describe "adding items with children" do
+    it "adds children through the parent passed to the block" do
+      menu = described_class.new
+      parent = menu.add(label: "Reports") do |item|
+        item.add label: "Sales", url: "/sales"
+      end
+
+      expect(menu["Reports"]).to equal(parent)
+      expect(parent["Sales"].url).to eq("/sales")
+    end
+
     it "should add an empty item if the parent does not exist" do
       menu = described_class.new
       menu.add parent: "Admin", label: "Users"
