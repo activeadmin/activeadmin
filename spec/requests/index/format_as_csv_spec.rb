@@ -24,13 +24,20 @@ RSpec.describe "Index as CSV", type: :request do
     CSV.parse(response.body.b.delete_prefix(byte_order_mark).force_encoding(response.body.encoding), col_sep: col_sep)
   end
 
+  def download_csv_from(index_path, **options)
+    get index_path
+    expect(response).to have_http_status(:ok)
+    link = response_html.find_link("CSV", exact: true)
+    download_csv(path: link[:href], **options)
+  end
+
   describe "default columns" do
     before { Post.create!(title: "Hello World") }
 
     it "includes every attribute, humanized" do
       register_post
 
-      expect(download_csv).to match [
+      expect(download_csv_from(admin_posts_path)).to match [
         default_header,
         [/\A\d+\z/, "Hello World", nil, nil, nil, nil, nil, timestamp, timestamp]
       ]
@@ -40,7 +47,7 @@ RSpec.describe "Index as CSV", type: :request do
       set_application_setting(:disable_streaming_in, ["test"])
       register_post
 
-      expect(download_csv).to match [
+      expect(download_csv_from(admin_posts_path)).to match [
         default_header,
         [/\A\d+\z/, "Hello World", nil, nil, nil, nil, nil, timestamp, timestamp]
       ]
@@ -49,9 +56,7 @@ RSpec.describe "Index as CSV", type: :request do
     it "is named after a resource's alias" do
       register_post(as: "MyArticle")
 
-      get admin_my_articles_path
-      link = response_html.find_link("CSV", exact: true)
-      rows = download_csv(path: link[:href], filename: "my-articles")
+      rows = download_csv_from(admin_my_articles_path, filename: "my-articles")
 
       expect(rows).to match [
         default_header,
