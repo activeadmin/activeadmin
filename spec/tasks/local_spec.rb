@@ -2,11 +2,12 @@
 require "open3"
 
 RSpec.describe "local task" do
-  let(:local) do
-    Open3.capture2e("bin/rake local runner 'AdminUser.first'")
-  end
+  it "runs a Rails command against the seeded development app" do
+    env = { "DATABASE_URL" => nil, "PRIMARY_DATABASE_URL" => nil }
+    code = 'puts AdminUser.find_by!(email: "admin@example.com").email'
+    output, status = Open3.capture2e(env, "bin/rake", "local", "runner", code)
 
-  it "succeeds" do
-    expect(local[1]).to be_success, local[0]
+    expect(status).to be_success, output
+    expect(output.lines.map(&:chomp)).to include("admin@example.com")
   end
 end

@@ -86,6 +86,7 @@ module ActiveAdmin
       args = %W(
         -m
         spec/support/#{template}.rb
+        --no-rc
         --skip-action-cable
         --skip-action-mailbox
         --skip-action-text
@@ -109,10 +110,11 @@ module ActiveAdmin
         --javascript=importmap
       )
 
-      env = {
-        "BUNDLE_GEMFILE" => expanded_gemfile, "RAILS_ENV" => rails_env,
-        "TEST_ENV_NUMBER" => nil, "DATABASE_URL" => nil, "PRIMARY_DATABASE_URL" => nil
-      }
+      env = { "BUNDLE_GEMFILE" => expanded_gemfile, "RAILS_ENV" => rails_env, "TEST_ENV_NUMBER" => nil }
+      if rails_env == "test"
+        env["DATABASE_URL"] = nil
+        env["PRIMARY_DATABASE_URL"] = nil
+      end
 
       generated = Bundler.with_original_env do
         Kernel.system(env, "bundle", "exec", "rails", "new", app_dir, *args, exception: true)

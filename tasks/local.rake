@@ -15,17 +15,16 @@ task :local do
 
   if argv.any?
     if %w(server s).include?(argv[0])
-      command = "foreman start -f Procfile.dev"
+      command = %w(foreman start -f Procfile.dev)
     # If it's a rails command, auto add the rails script
     elsif %w(generate console dbconsole g c routes runner).include?(argv[0]) || argv[0].include?('db:')
-      argv.unshift("rails")
-      command = ["bundle", "exec", *argv].join(" ")
+      command = ["bundle", "exec", "rails", *argv]
     end
 
     env = { "BUNDLE_GEMFILE" => test_application.expanded_gemfile, "RAILS_ENV" => "development" }
 
     Dir.chdir(test_application.app_dir) do
-      Bundler.with_original_env { Kernel.exec(env, command) }
+      Bundler.with_original_env { Kernel.exec(env, *command) }
     end
   end
 end
