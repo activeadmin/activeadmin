@@ -191,6 +191,20 @@ RSpec.describe "Index as table", type: :request do
       expect(response_html).to have_no_css(".data-table-resource-actions > a", exact_text: "Delete")
     end
 
+    it "renders text returned by a custom actions block" do
+      register_post_index do
+        index do
+          column :title
+          actions(defaults: false) { |post| "Actions for #{post.title}" }
+        end
+      end
+
+      get admin_posts_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response_html).to have_css(".data-table-resource-actions", exact_text: "Actions for Hello World")
+    end
+
     it "shows no links when the resource only has an index" do
       register_post_index { actions :index }
 
