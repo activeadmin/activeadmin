@@ -26,11 +26,11 @@ end
 
 namespace :turbo_tests2 do
   task :setup do
-    FileUtils.rm_rf("coverage") if ENV["COVERAGE"] == "true"
+    FileUtils.rm_rf("coverage") if ENV.fetch("COVERAGE", false)
   end
 
   task :cleanup do
-    if ENV["COVERAGE"] == "true"
+    if ENV.fetch("COVERAGE", false)
       require "simplecov"
       # File discovery can load spec_helper in the TurboTests parent.
       SimpleCov.external_at_exit = true

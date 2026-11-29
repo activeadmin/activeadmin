@@ -62,7 +62,7 @@ jobs:
           restore-keys: turbo-rspec-${{ matrix.ruby }}-${{ matrix.rails }}-
       - name: Run RSpec tests
         env:
-          COVERAGE: true
+          COVERAGE: ""
         run: bundle exec turbo_tests2 --format documentation
       - name: Rename coverage file by matrix run
         run: mv coverage/coverage.xml coverage/coverage-ruby-${{ matrix.ruby }}-${{ matrix.rails }}.xml

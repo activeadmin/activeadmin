@@ -20,7 +20,7 @@ require "json"
 app_dir = ARGV.fetch(0)
 reload_only_on_change = ARGV.fetch(1)
 
-if ENV["COVERAGE"] == "true"
+if ENV.fetch("COVERAGE", false)
   require "simplecov"
   SimpleCov.command_name ["reloading", reload_only_on_change, ENV["TEST_ENV_NUMBER"]].compact.join("-").rstrip
   SimpleCov.start { finalize_merge false }

@@ -48,7 +48,7 @@ it needs JavaScript, such as a confirmation dialog, a dropdown menu, or a link
 that sends POST or DELETE through `data-method`. These examples run in Chrome;
 other system examples use Rack::Test.
 
-Set `COVERAGE=true` when running the specs to write Ruby line and branch
+Set `COVERAGE=` when running the specs to write Ruby line and branch
 coverage to `coverage/coverage.xml`.
 
 If you want to test against a Rails version different from the latest, make sure
