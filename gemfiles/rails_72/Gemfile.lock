@@ -321,6 +321,10 @@ GEM
       actionpack (>= 7.0)
       railties (>= 7.0)
     rexml (3.4.4)
+    rspec (3.13.2)
+      rspec-core (~> 3.13.0)
+      rspec-expectations (~> 3.13.0)
+      rspec-mocks (~> 3.13.0)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -362,12 +366,17 @@ GEM
     thor (1.5.0)
     timeout (0.6.1)
     tsort (0.2.0)
+    turbo_tests2 (3.2.17)
+      parallel_tests (>= 3.3.0, < 6)
+      rspec (>= 3.10)
+      version_gem (~> 1.1, >= 1.1.15)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
     useragent (0.16.11)
+    version_gem (1.1.15)
     warden (1.2.9)
       rack (>= 2.0.9)
     webrick (1.9.2)
@@ -399,7 +408,6 @@ DEPENDENCIES
   i18n-tasks
   importmap-rails
   launchy
-  parallel_tests
   pundit
   rails (~> 7.2.0)
   rails-i18n
@@ -410,6 +418,7 @@ DEPENDENCIES
   simplecov-cobertura
   sprockets-rails
   sqlite3
+  turbo_tests2
   webrick
 
 BUNDLED WITH

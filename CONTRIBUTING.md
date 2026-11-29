@@ -37,9 +37,9 @@ Now you should be able to run the entire suite using:
 bin/rake
 ```
 
-The task uses a generated Rails app in `tmp/test_apps`. It creates the app if
-needed and rebuilds it when the templates, fixtures, generators, setup code, or
-Gemfile lockfile change.
+The task runs RSpec in parallel with `turbo_tests2`. It creates a Rails app in
+`tmp/test_apps` and rebuilds it when the templates, fixtures, generators, setup
+code, or Gemfile lockfile change.
 Keep test app changes in the template or fixtures so they survive a rebuild.
 
 Use request specs to check responses and rendered content. Use system specs to

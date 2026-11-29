@@ -57,12 +57,13 @@ jobs:
       - name: Restore cached RSpec runtimes
         uses: actions/cache@v6
         with:
-          path: tmp/parallel_runtime_rspec.log
-          key: runtimes-rspec-${{ matrix.ruby }}-${{ matrix.rails }}-${{ hashFiles('tmp/parallel_runtime_rspec.log') }}
+          path: tmp/turbo_rspec_runtime.log
+          key: turbo-rspec-${{ matrix.ruby }}-${{ matrix.rails }}-${{ github.run_id }}
+          restore-keys: turbo-rspec-${{ matrix.ruby }}-${{ matrix.rails }}-
       - name: Run RSpec tests
         env:
           COVERAGE: true
-        run: bin/parallel_rspec
+        run: bundle exec turbo_tests2 --format documentation
       - name: Rename coverage file by matrix run
         run: mv coverage/coverage.xml coverage/coverage-ruby-${{ matrix.ruby }}-${{ matrix.rails }}.xml
       - uses: actions/upload-artifact@v7

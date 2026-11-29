@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-desc "Run the full suite using parallel_tests to run on multiple cores"
+desc "Run the full suite using turbo_tests2"
 task test: [:setup, :spec]
 
 desc "Prepare the Rails app for the specs"
@@ -21,5 +21,20 @@ end
 
 desc "Run all specs in parallel"
 task :spec do
-  sh("bin/parallel_rspec")
+  sh("bundle", "exec", "turbo_tests2")
+end
+
+namespace :turbo_tests2 do
+  task :setup do
+    FileUtils.rm_rf("coverage") if ENV["COVERAGE"] == "true"
+  end
+
+  task :cleanup do
+    if ENV["COVERAGE"] == "true"
+      require "simplecov"
+      # File discovery can load spec_helper in the TurboTests parent.
+      SimpleCov.external_at_exit = true
+      SimpleCov.collate(["coverage/.resultset.json"])
+    end
+  end
 end

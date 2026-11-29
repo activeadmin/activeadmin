@@ -37,7 +37,7 @@ Active Admin is a Ruby on Rails framework for creating elegant backends for webs
 - Helper specs are in `spec/helpers/`
 - System specs are in `spec/system/` and use Capybara
 - Browser system specs (`js: true`) require Chrome
-- Run RSpec tests: `bin/parallel_rspec`
+- Run RSpec tests with `bundle exec turbo_tests2`.
 
 ### Running All Tests
 - Run the complete test suite: `bin/rake`

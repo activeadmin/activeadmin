@@ -25,7 +25,7 @@ RSpec.configure do |config|
 
   # rails_helper disables authentication for unit and request specs. System
   # specs exercise the app as a real user would, so restore the test app's
-  # Devise settings for them. Each parallel_tests worker is its own process,
+  # Devise settings for them. Each test worker is its own process,
   # so changing this global is safe.
   config.around(type: :system) do |example|
     ActiveAdmin.application.authentication_method = :authenticate_admin_user!

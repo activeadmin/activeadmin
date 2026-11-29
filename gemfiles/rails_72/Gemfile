@@ -30,7 +30,7 @@ group :test do
   gem "simplecov", require: false # Test coverage generator. Go to /coverage/ after running tests
   gem "simplecov-cobertura", require: false
   gem "launchy"
-  gem "parallel_tests"
+  gem "turbo_tests2"
   gem "rspec-rails"
   gem "sqlite3", platform: :mri
 
