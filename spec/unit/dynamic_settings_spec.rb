@@ -4,6 +4,11 @@ require "rails_helper"
 RSpec.describe ActiveAdmin::DynamicSettingsNode do
   subject { ActiveAdmin::DynamicSettingsNode.build }
 
+  it "raises an error for an unknown setting type" do
+    expect { subject.register(:foo, "bar", :unknown_type) }
+      .to raise_error(ArgumentError, "Unknown type: unknown_type")
+  end
+
   context "StringSymbolOrProcSetting" do
     before { subject.register :foo, "bar", :string_symbol_or_proc }
 
