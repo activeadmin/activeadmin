@@ -169,6 +169,10 @@ RSpec.describe ActiveAdmin::DisplayHelper, type: :helper do
       expect(value).to eq "100"
     end
 
+    it "returns nil when the object has no way to look up the attribute" do
+      expect(helper.format_attribute(Object.new, :title)).to be_nil
+    end
+
     [1, 1.2, :a_symbol].each do |val|
       it "calls to_s to format the value of type #{val.class}" do
         value = helper.format_attribute double(foo: val), :foo
