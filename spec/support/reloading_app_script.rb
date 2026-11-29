@@ -10,22 +10,25 @@
 # Authentication stays on, as the test app configures it, so signing in and
 # the session are exercised across reloads too.
 #
-# Usage: ruby spec/support/reloading_app_script.rb <path to app copy>
+# Usage: ruby spec/support/reloading_app_script.rb <path to app copy> <reload only on change>
 #
 # Prints a JSON object of observations to stdout for the calling spec to
 # assert on.
 
 require "json"
+
+app_dir = ARGV.fetch(0)
+reload_only_on_change = ARGV.fetch(1)
+
 if ENV["COVERAGE"] == "true"
   require "simplecov"
-  SimpleCov.command_name ["reloading", ENV["TEST_ENV_NUMBER"]].compact.join(" ").rstrip
+  SimpleCov.command_name ["reloading", reload_only_on_change, ENV["TEST_ENV_NUMBER"]].compact.join("-").rstrip
   SimpleCov.start { finalize_merge false }
 end
 
-app_dir = ARGV.fetch(0)
-
 ENV["RAILS_ENV"] = "test"
 ENV["CLASS_RELOADING"] = "true"
+ENV["RELOAD_CLASSES_ONLY_ON_CHANGE"] = reload_only_on_change
 
 require File.join(app_dir, "config/environment")
 require "capybara"
@@ -36,7 +39,7 @@ load Rails.root.join("db/schema.rb").to_s
 AdminUser.create!(email: "admin@example.com", password: "password", password_confirmation: "password")
 
 browser = Capybara::Session.new(:rack_test, Rails.application)
-results = {}
+results = { "reload_classes_only_on_change" => Rails.application.config.reload_classes_only_on_change }
 
 def write_file(path, contents)
   FileUtils.mkdir_p(File.dirname(path))

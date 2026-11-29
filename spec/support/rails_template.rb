@@ -74,6 +74,7 @@ environment 'config.hosts << ".ngrok-free.app"', env: :development
 
 # Allow the reloading spec to enable class reloading when its app boots.
 gsub_file "config/environments/test.rb", /config.enable_reloading = false/, "config.enable_reloading = !!ENV['CLASS_RELOADING']"
+environment "config.reload_classes_only_on_change = ENV.fetch('RELOAD_CLASSES_ONLY_ON_CHANGE', 'true') == 'true'", env: :test
 
 environment "config.active_record.maintain_test_schema = false", env: :test
 
