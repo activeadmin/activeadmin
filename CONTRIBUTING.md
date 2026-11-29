@@ -27,7 +27,7 @@ Now install the development dependencies:
 
 ```sh
 gem install foreman
-bundle install --all
+bundle install
 npm install
 ```
 
@@ -48,11 +48,14 @@ it needs JavaScript, such as a confirmation dialog, a dropdown menu, or a link
 that sends POST or DELETE through `data-method`. These examples run in Chrome;
 other system examples use Rack::Test.
 
+Set `COVERAGE=true` when running the specs to write Ruby line and branch
+coverage to `coverage/coverage.xml`.
+
 If you want to test against a Rails version different from the latest, make sure
 you use the correct Gemfile, for example:
 
 ```sh
-export BUNDLE_GEMFILE=gemfiles/rails_61/Gemfile
+export BUNDLE_GEMFILE=gemfiles/rails_72/Gemfile
 ```
 
 ### Implement your fix or feature
