@@ -289,6 +289,8 @@ RSpec.describe "Index filters", type: :system do
 
   it "filters parents by a nested resource" do
     nested_post = Post.create!(title: "The arrogant president", author: author)
+    other_author = User.create!(first_name: "Alice", last_name: "Jones", username: "alicejones")
+    Post.create!(title: "An unrelated post", author: other_author)
     register_resources do
       ActiveAdmin.register User
       ActiveAdmin.register Post do
@@ -298,6 +300,10 @@ RSpec.describe "Index filters", type: :system do
     end
 
     visit admin_users_path
+    expect(page).to have_table_rows(2)
+    expect(page).to have_css(".data-table td", exact_text: author.first_name)
+    expect(page).to have_css(".data-table td", exact_text: other_author.first_name)
+
     select nested_post.title, from: "Posts"
     click_button "Filter"
 
