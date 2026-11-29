@@ -287,6 +287,10 @@ RSpec.describe ActiveAdmin::FormHelper, type: :helper do
       expect(body).to have_unchecked_field("q[position_in][]", with: "2")
     end
 
+    it "omits the hidden field for the checkbox collection" do
+      expect(body).to have_no_css('input[type="hidden"][name="q[position_in][]"]', visible: :all)
+    end
+
     it "reads the selected values only once when rendering the checkbox collection" do
       expect(scope).to receive(:position_in).once.and_call_original
 
