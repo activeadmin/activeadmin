@@ -485,6 +485,12 @@ RSpec.describe ActiveAdmin::FormHelper, type: :helper do
         expect(body).to have_css("option[value=false]", text: "No")
       end
 
+      it "offers only Yes and No when the blank option is disabled" do
+        body = filter :starred, include_blank: false
+
+        expect(body).to have_select("q[starred_eq]", options: %w[Yes No])
+      end
+
       it "should translate the label for boolean field" do
         with_translation %i[activerecord attributes post starred], "Faved" do
           expect(body).to have_css("label", text: "Faved")
