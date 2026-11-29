@@ -44,6 +44,16 @@ module ActiveAdmin
       end
     end
 
+    it "adds children through the constructor block" do
+      item = described_class.new(label: "Reports") do |parent|
+        parent.add label: "Sales", url: "/sales"
+      end
+
+      child = item["Sales"]
+      expect(child.url).to eq("/sales")
+      expect(child.parent).to equal(item)
+    end
+
     context "with many children" do
       let(:item) do
         i = MenuItem.new(label: "Dashboard")
