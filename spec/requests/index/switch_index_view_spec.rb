@@ -63,4 +63,25 @@ RSpec.describe "Switching index views", type: :request do
 
     expect(response_html).to have_css(".custom-index-view", text: "Hello World from Table")
   end
+
+  it "hides the view switcher when no records match the filter" do
+    view_class = custom_index_view
+    register_resources do
+      ActiveAdmin.register Post do
+        index { column :title }
+        index as: view_class do |post|
+          span(link_to(post.title, admin_post_path(post)))
+        end
+      end
+    end
+
+    get admin_posts_path
+    expect(response_html).to have_css(".index-list a", count: 2)
+
+    get admin_posts_path, params: { q: { title_cont: "Missing title" } }
+
+    expect(response).to have_http_status(:ok)
+    expect(response_html).to have_text(I18n.t("active_admin.pagination.empty", model: "Posts"))
+    expect(response_html).to have_no_css(".index-list a")
+  end
 end
