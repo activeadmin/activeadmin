@@ -120,6 +120,19 @@ RSpec.describe ActiveAdmin::Views::AttributesTable do
         to eq '<tr data-row="created_at">'
     end
 
+    it "renders content without a data-row attribute when the heading is blank" do
+      table = render_arbre_component(assigns) do
+        attributes_table_for(post) do
+          row("") { post.title }
+        end
+      end
+
+      row = Capybara.string(table.to_s).find("tr")
+      expect(row["data-row"]).to be_nil
+      expect(row.find("th").text).to be_empty
+      expect(row).to have_css("td", exact_text: "Hello World")
+    end
+
     it "should allow html options for the row itself" do
       table = render_arbre_component(assigns) do
         attributes_table_for(post) do
