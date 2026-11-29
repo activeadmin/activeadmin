@@ -52,6 +52,16 @@ RSpec.describe "Breadcrumb", type: :request do
 
       expect(response_html).to have_breadcrumb_link("test", href: "/admin/test/url")
     end
+
+    it "shows links from a custom page's breadcrumb block" do
+      links = custom_breadcrumb
+      register_resources { ActiveAdmin.register_page("Reports") { breadcrumb(&links) } }
+
+      get admin_reports_path
+
+      expect(response_html).to have_page_title("Reports")
+      expect(response_html).to have_breadcrumb_link("test", href: "/admin/test/url")
+    end
   end
 
   it "shows none for a resource that disables them" do
