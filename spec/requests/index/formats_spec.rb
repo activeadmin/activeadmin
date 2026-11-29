@@ -32,6 +32,19 @@ RSpec.describe "Index download formats", type: :request do
     expect(download_links).to be_empty
   end
 
+  it "keeps the page-size selector when downloads are disabled" do
+    register_post_index do
+      config.per_page = [10, 20]
+      index download_links: false
+    end
+
+    get admin_posts_path
+
+    expect(response_html).to have_page_title("Posts")
+    expect(response_html).to have_select(nil, class: "pagination-per-page", options: %w[10 20])
+    expect(download_links).to be_empty
+  end
+
   it "shows only the formats given" do
     register_post_index { index download_links: [:pdf] }
 
