@@ -39,11 +39,6 @@ module ActiveAdmin
         def hidden_field_for_all
           ""
         end
-
-        # Don't render hidden fields
-        def hidden_fields?
-          false
-        end
       end
     end
   end
