@@ -187,6 +187,34 @@ RSpec.describe "Sidebar sections", type: :request do
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
+  it "does not render a sidebar with unless clause that returns true" do
+    register_resources do
+      ActiveAdmin.register Post do
+        sidebar :help, only: :show, unless: proc { !current_active_admin_user.nil? } do
+          "Need help? Email us at help@example.com"
+        end
+      end
+    end
+
+    get admin_post_path(post)
+
+    expect(response_html).to have_no_text("Need help? Email us at help@example.com")
+  end
+
+  it "renders a sidebar with unless clause that returns false" do
+    register_resources do
+      ActiveAdmin.register Post do
+        sidebar :help, only: :show, unless: proc { current_active_admin_user.nil? } do
+          "Need help? Email us at help@example.com"
+        end
+      end
+    end
+
+    get admin_post_path(post)
+
+    expect(response_html).to have_css("#help_sidebar_section", text: "Need help")
+  end
+
   it "renders a sidebar for only one action with if clause that returns true" do
     register_resources do
       ActiveAdmin.register Post do
