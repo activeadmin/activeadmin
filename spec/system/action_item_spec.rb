@@ -72,4 +72,36 @@ RSpec.describe "Action items", type: :system do
       expect_action_item_on_show_edit_and_new(visible: false)
     end
   end
+
+  context "with an unless clause that returns true" do
+    around do |example|
+      with_resources_during(example) do
+        ActiveAdmin.register Post do
+          action_item :embiggen, unless: proc { !current_active_admin_user.nil? } do
+            link_to "Embiggen", "/"
+          end
+        end
+      end
+    end
+
+    it "hides it on show, edit and new pages" do
+      expect_action_item_on_show_edit_and_new(visible: false)
+    end
+  end
+
+  context "with an unless clause that returns false" do
+    around do |example|
+      with_resources_during(example) do
+        ActiveAdmin.register Post do
+          action_item :embiggen, unless: proc { current_active_admin_user.nil? } do
+            link_to "Embiggen", "/"
+          end
+        end
+      end
+    end
+
+    it "shows it on show, edit and new pages" do
+      expect_action_item_on_show_edit_and_new(visible: true)
+    end
+  end
 end

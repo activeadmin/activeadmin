@@ -61,6 +61,66 @@ RSpec.describe ActiveAdmin::Resource::ActionItems do
     end
   end
 
+  describe "setting an action item to display conditionally" do
+    let(:render_context) do
+      Class.new do
+        def allowed?
+          true
+        end
+
+        def denied?
+          false
+        end
+      end.new
+    end
+
+    before { resource.clear_action_items! }
+
+    def action_item_names
+      resource.action_items_for(:show, render_context).map(&:name)
+    end
+
+    it "displays the item when the :if proc returns true" do
+      resource.add_action_item(:item, if: proc { allowed? }) {}
+      expect(action_item_names).to eq [:item]
+    end
+
+    it "hides the item when the :if proc returns false" do
+      resource.add_action_item(:item, if: proc { denied? }) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "hides the item when the :unless proc returns true" do
+      resource.add_action_item(:item, unless: proc { allowed? }) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "displays the item when the :unless proc returns false" do
+      resource.add_action_item(:item, unless: proc { denied? }) {}
+      expect(action_item_names).to eq [:item]
+    end
+
+    it "hides the item when the :unless method returns true" do
+      resource.add_action_item(:item, unless: :allowed?) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "displays the item when the :unless method returns false" do
+      resource.add_action_item(:item, unless: :denied?) {}
+      expect(action_item_names).to eq [:item]
+    end
+
+    it "hides the item when :if is true and :unless is true" do
+      resource.add_action_item(:item, if: :allowed?, unless: :allowed?) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "displays the item when :if is true and :unless is false" do
+      resource.add_action_item(:item, if: :allowed?, unless: :denied?) {}
+      expect(action_item_names).to eq [:item]
+    end
+  end
+
   describe "default action items" do
     it "should have 3 action items" do
       expect(resource.action_items.size).to eq 3
