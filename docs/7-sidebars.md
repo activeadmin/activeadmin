@@ -40,6 +40,14 @@ sidebar :help, if: proc{ current_admin_user.super_admin? } do
 end
 ```
 
+Use the `:unless` option to hide a sidebar section when a condition is true:
+
+```ruby
+sidebar :help, unless: proc{ current_admin_user.super_admin? } do
+  span "Hidden from super admins"
+end
+```
+
 You can access your model as resource in the sidebar too:
 
 ```ruby
