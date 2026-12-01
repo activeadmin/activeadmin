@@ -110,6 +110,16 @@ RSpec.describe ActiveAdmin::Resource::ActionItems do
       expect(action_item_names).to eq [:item]
     end
 
+    it "hides the item when :unless is true" do
+      resource.add_action_item(:item, unless: true) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "displays the item when :unless is false" do
+      resource.add_action_item(:item, unless: false) {}
+      expect(action_item_names).to eq [:item]
+    end
+
     it "hides the item when :if is true and :unless is true" do
       resource.add_action_item(:item, if: :allowed?, unless: :allowed?) {}
       expect(action_item_names).to eq []
