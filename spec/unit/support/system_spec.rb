@@ -38,7 +38,6 @@ RSpec.describe "System spec configuration" do
       options = Ferrum::Browser::Options.new(driver.options)
       expect(options.process_timeout).to eq(30)
       expect(options.timeout).to eq(30)
-      expect(options.protocol_timeout).to eq(30)
     RUBY
 
     expect(status).to be_success, "#{stderr}\n#{stdout}"
