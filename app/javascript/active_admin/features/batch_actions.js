@@ -30,7 +30,16 @@ const batchActionConfirmComplete = function(event) {
 
 const batchActionFormSubmit = function(event) {
   event.preventDefault();
-  let json = JSON.stringify(Object.fromEntries(new FormData(this).entries()));
+  const inputs = Object.create(null)
+  for (const [name, value] of new FormData(this)) {
+    if (name.endsWith("[]")) {
+      (inputs[name] ??= []).push(value)
+    } else {
+      inputs[name] = value
+    }
+  }
+
+  let json = JSON.stringify(inputs);
   let inputsField = document.getElementById('batch_action_inputs')
   let form = document.getElementById("collection_selection")
   if (json && inputsField && form) {
