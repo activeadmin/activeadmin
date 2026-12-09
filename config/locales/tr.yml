@@ -85,6 +85,9 @@ tr:
       buttons:
         clear: Filtreleri Temizle
         filter: Filtrele
+      predicates:
+        from: Başlangıç
+        to: Bitiş
     has_many_delete: Sil
     has_many_new: Yeni %{model} Ekle
     has_many_remove: Çıkar
@@ -101,13 +104,20 @@ tr:
         other: kayıtlar
       multiple: "<b>%{from}&nbsp;-&nbsp;%{to}</b> arası %{model} görüntüleniyor (toplam %{total} kayıt)"
       multiple_without_total: "<b>%{from}&nbsp;-&nbsp;%{to}</b> arası %{model} görüntüleniyor"
+      next: Sonraki
       one: "<b>1</b> %{model} görüntüleniyor"
       one_page: "<b>%{n}</b> %{model} kaydının tamamı görüntüleniyor"
       per_page: 'Sayfa Başına: '
+      previous: Önceki
+      truncate: "&hellip;"
     powered_by: "%{active_admin} %{version} tarafından desteklenmektedir."
     previous: Önceki
+    scopes:
+      all: Tümü
     search_status:
       no_current_filters: Yok
+      title: Aktif Arama
+      title_with_scope: "%{name} için Aktif Arama"
     sidebars:
       filters: Filtreler
       search_status: Arama Durumu
@@ -115,4 +125,24 @@ tr:
       'no': Hayır
       unset: Hayır
       'yes': Evet
+    toggle_dark_mode: Karanlık modu aç/kapat
+    toggle_main_navigation_menu: Ana gezinme menüsünü aç/kapat
+    toggle_section: Bölümü aç/kapat
+    toggle_user_menu: Kullanıcı menüsünü aç/kapat
     view: Görüntüle
+  activerecord:
+    attributes:
+      active_admin/comment:
+        author_type: Yazar Tipi
+        body: Ayrıntı
+        created_at: Oluşturma Tarihi
+        namespace: Ad Alanı
+        resource_type: Kayıt Tipi
+        updated_at: Güncelleme Tarihi
+    models:
+      active_admin/comment:
+        one: Yorum
+        other: Yorumlar
+      comment:
+        one: Yorum
+        other: Yorumlar
