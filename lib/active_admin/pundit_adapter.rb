@@ -21,7 +21,14 @@ module ActiveAdmin
     def scope_collection(collection, action = Auth::READ)
       # scoping is applicable only to read/index action
       # which means there is no way how to scope other actions
-      Pundit.policy_scope!(user, namespace(collection))
+      if defined?(ActiveRecord::Relation) && collection.is_a?(ActiveRecord::Relation) &&
+          collection.respond_to?(:policy_class) && collection.policy_class.nil?
+        # Action Policy adds a relation-level policy_class that returns nil.
+        # Look up the scope on the model and apply it to the original relation.
+        Pundit::PolicyFinder.new(namespace(collection.klass)).scope!.new(user, collection).resolve
+      else
+        Pundit.policy_scope!(user, namespace(collection))
+      end
     rescue Pundit::NotDefinedError => e
       if default_policy_class&.const_defined?(:Scope)
         default_policy_class::Scope.new(user, collection).resolve

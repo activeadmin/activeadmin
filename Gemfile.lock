@@ -14,6 +14,8 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
+    action_policy (0.7.8)
+      ruby-next-core (>= 1.0)
     action_text-trix (2.1.19)
       railties
     actioncable (8.1.4.1)
@@ -381,6 +383,7 @@ GEM
     rubocop-rspec (3.11.0)
       lint_roller (~> 1.1)
       rubocop (~> 1.92)
+    ruby-next-core (1.2.1)
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
     runtime_groups (0.1.7)
@@ -438,6 +441,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  action_policy
   activeadmin!
   cancancan
   capybara
