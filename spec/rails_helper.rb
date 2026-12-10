@@ -26,6 +26,7 @@ ActiveAdmin.application.load!
 
 # These adapters register settings when loaded, so load them before the reset
 # helper snapshots the application's settings.
+require "active_admin/action_policy_adapter"
 require "active_admin/cancan_adapter"
 require "active_admin/pundit_adapter"
 
