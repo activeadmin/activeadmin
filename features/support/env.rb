@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 ENV["RAILS_ENV"] = "test"
 
-require "simplecov" if ENV["COVERAGE"] == "true"
+if ENV["COVERAGE"] == "true"
+  require "simplecov"
+  SimpleCov.start
+end
 
 Dir["#{File.expand_path('../step_definitions', __dir__)}/*.rb"].each do |f|
   require f

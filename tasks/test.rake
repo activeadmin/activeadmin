@@ -18,6 +18,7 @@ namespace :setup do
       require "simplecov"
 
       SimpleCov.command_name "test app creation"
+      SimpleCov.start
     end
 
     require_relative "test_application"
