@@ -161,6 +161,18 @@ Feature: Index Filtering
     And I should have parameter "foo" with value "bar"
     And I should have parameter "scope" with value "all"
 
+  @javascript
+  Scenario: Clearing filters without any parameters leaves the URL without a query
+    Given 1 post exists
+    And an index configuration of:
+    """
+      ActiveAdmin.register Post
+    """
+    When I am on the index page for posts
+    And I click "Clear Filters" and wait for the page to reload
+    Then I should see "Displaying 1 Post"
+    And the URL should have the query ""
+
   Scenario: Checkboxes - Filtering categories via posts written by anyone
     Given a category named "Mystery" exists
     And a post with the title "Hello World" written by "Jane Doe" in category "Non-Fiction" exists

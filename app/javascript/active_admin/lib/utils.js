@@ -16,6 +16,7 @@ function queryStringToParams() {
 
   return queryString()
     .split("&")
+    .filter(pair => pair !== '')
     .map(pair => pair.split("="))
     .map(([key, value]) => {
       return { name: decode(key), value: decode(value) }
