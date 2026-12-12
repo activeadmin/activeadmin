@@ -18,3 +18,7 @@ end
 Then /^I should not see the pagination "Last" link/ do
   expect(page).to_not have_css "a", text: "Last"
 end
+
+When /^I select "(\d+)" per page$/ do |per_page|
+  find(".pagination_per_page > select").select(per_page)
+end

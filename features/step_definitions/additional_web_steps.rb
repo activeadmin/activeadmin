@@ -77,3 +77,15 @@ end
 Then /^I should see a table with id "([^"]*)"$/ do |dom_id|
   page.find("table##{dom_id}")
 end
+
+# Marks the current page so that a following step can wait until a click has loaded a new one.
+# Needed when the new URL might equal the current one and therefore cannot be waited for.
+When /^I click "([^"]*)" and wait for the page to reload$/ do |link|
+  page.execute_script("document.body.dataset.beforeReload = 'true'")
+  click_link(link)
+  expect(page).to have_no_css("body[data-before-reload]")
+end
+
+Then /^the URL should have the query "([^"]*)"$/ do |query|
+  expect(URI(page.current_url).query.to_s).to eq query
+end
