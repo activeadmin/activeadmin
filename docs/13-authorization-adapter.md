@@ -112,17 +112,62 @@ class OnlyDashboard < ActiveAdmin::AuthorizationAdapter
 end
 ```
 
+## Subjects Passed to `#authorized?`
+
+The subject depends on what Active Admin is authorizing:
+
+* A resource class, such as `Post`, for the index screen, the menu item, the
+  "New" button and the "Delete" batch action.
+* A record, such as a `Post`, for the new, create, show, edit, update and
+  destroy actions, and for the links in each index row and on the show screen.
+  A new record is passed for the new and create actions. The "Delete" batch
+  action also authorizes each selected record before deleting it.
+* An `ActiveAdmin::Page` for pages, including their menu items.
+* `ActiveAdmin::Comment` or a comment record for comments.
+
+A member action of your own is authorized when it loads the record with
+`resource`, using the action's name, such as `:publish`. Otherwise, call
+`authorize!` yourself, as shown below.
+
+An index collection is never passed to `#authorized?`. It goes through
+`#scope_collection` before it is decorated.
+
+If the resource uses [`decorate_with`](11-decorators.md), the record is passed
+decorated, except for the new, edit, create and update actions, which pass it
+undecorated unless the form uses `decorate: true`. The "Delete" batch action
+also passes each record undecorated. Use `normalized(Post)` in a `case`
+statement to match the class or a record:
+
+```ruby
+case subject
+when normalized(Post)
+  # ...
+end
+```
+
+`normalized(Post)` also matches a Draper decorator, which answers `is_a?(Post)`
+for its record. A plain Ruby decorator doesn't, so match it by its own class.
+If it defines `decorated?` and `model`, as described in
+[Decorators](11-decorators.md), you can also pass the subject through
+`ActiveAdmin::ResourceController::Decorators.undecorate(subject)` first.
+
 ## Action Types
 
-By default Active Admin simplifies the controller actions into 4 actions:
+By default Active Admin simplifies the controller actions into 6 actions:
 
 * `:read` - This controls if the user can view the menu item as well as the
   index and show screens.
-* `:create` - This controls if the user can view the new screen and submit
-  the form to the create action.
-* `:update` - This controls if the user can view the edit screen and submit
-  the form to the update action.
+* `:new` - This controls if the user can view the new screen and see the
+  "New" button.
+* `:create` - This controls if the user can submit the form to the create
+  action.
+* `:edit` - This controls if the user can view the edit screen and see the
+  "Edit" links.
+* `:update` - This controls if the user can submit the form to the update
+  action.
 * `:destroy` - This controls if the user can delete a resource.
+
+Other controller actions, such as your own member actions, use their own name.
 
 Each of these actions is available as a constant. Eg: `:read` is available as
 `ActiveAdmin::Authorization::READ`.
@@ -252,6 +297,37 @@ config.authorization_adapter = ActiveAdmin::PunditAdapter
 Once that's done, Active Admin will pick up your Pundit policies, and use
 them for authorization. For more information about setting up Pundit, see
 [their documentation](https://github.com/varvet/pundit#installation).
+
+Each action checks the policy method of the same name, such as `create?` for
+`:create`, except `:read`, which checks `show?`. When the subject is a resource
+class, Active Admin looks up the policy for a new instance of the class, such
+as `Post.new`, which becomes the policy's `record`. `:read` then checks
+`index?` and `:destroy` checks `destroy_all?`. If no policy is found and you
+set a fallback with `config.pundit_default_policy`, that policy's `record` is
+the class itself.
+
+A decorated record is passed to the policy as it is, so `record` is the
+decorator. Pundit finds the policy from the record's `policy_class` or
+`model_name`. A Draper decorator answers `model_name` with its model's, so a
+record decorated by `PostDecorator` uses `PostPolicy`.
+
+To keep Active Admin's policies apart from the rest of your app, set a policy
+namespace:
+
+```ruby
+config.pundit_policy_namespace = :admin
+```
+
+Active Admin then looks up `Admin::PostPolicy` for a `Post`. A decorator that
+delegates `model_name` to the post also uses `Admin::PostPolicy`, even when the
+decorator is named `Admin::PostDecorator`. Pages and comments
+are looked up in the namespace too, as `Admin::ActiveAdmin::PagePolicy` and
+`Admin::ActiveAdmin::CommentPolicy`. If those don't exist, Active Admin falls
+back to `ActiveAdmin::PagePolicy` and `ActiveAdmin::CommentPolicy` when you
+have them, and logs a deprecation warning. This fallback only applies to a
+class whose name contains the namespace's module name, such as `Admin` in
+`ActiveAdmin::Page` or `AdminUser`. With another namespace, such as `:staff`,
+pages and comments have no fallback, and neither does a model like `Post`.
 
 Pundit also has [verify_authorized and/or verify_policy_scoped
 methods](https://github.com/varvet/pundit#ensuring-policies-and-scopes-are-used)
