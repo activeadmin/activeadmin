@@ -55,6 +55,48 @@ RSpec.describe "Authorization", type: :request do
     end
   end
 
+  # pundit_policy_namespace is not set, so the test app's top level policies
+  # apply to decorated records, whichever module the decorator is in.
+  # PostPolicy allows reading and deleting a post, and editing it only for
+  # its author.
+  context "with the pundit adapter and top level policies for a decorated resource" do
+    {
+      "a top level decorator" => -> { PostDecorator },
+      "a decorator in the Admin module" => -> { stub_const("Admin::PostDecorator", Class.new(PostDecorator) { decorates :post }) }
+    }.each do |label, build_decorator|
+      context "with #{label}" do
+        let(:decorator_class) { instance_exec(&build_decorator) }
+
+        before do
+          decorator = decorator_class
+          use_authorization_adapter(:pundit) { decorate_with decorator }
+          allow(Pundit).to receive(:policy).and_call_original
+        end
+
+        it "applies PostPolicy to the decorated record on the show page" do
+          get admin_post_path(post_record)
+
+          expect(response).to have_http_status(:ok)
+          expect(response_html).to have_page_title("Hello World")
+          expect(response_html).to have_no_css("[data-test-action-items] a", text: "Edit Post")
+          expect(response_html).to have_css("[data-test-action-items] a", text: "Delete Post")
+          expect(Pundit).to have_received(:policy).with(anything, an_instance_of(decorator_class)).at_least(:once)
+        end
+
+        it "applies PostPolicy to the decorated records on the index page" do
+          get admin_posts_path
+
+          expect(response).to have_http_status(:ok)
+          within_row = response_html.find("tr", text: "Hello World")
+          expect(within_row).to have_link("View")
+          expect(within_row).to have_no_link("Edit")
+          expect(within_row).to have_link("Delete")
+          expect(Pundit).to have_received(:policy).with(anything, an_instance_of(decorator_class)).at_least(:once)
+        end
+      end
+    end
+  end
+
   it "enforces permissions when the adapter is configured by class name" do
     use_authorization_adapter(:cancan)
     set_namespace_setting(:admin, :authorization_adapter, "ActiveAdmin::CanCanAdapter")
