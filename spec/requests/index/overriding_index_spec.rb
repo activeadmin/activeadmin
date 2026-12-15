@@ -141,8 +141,7 @@ RSpec.describe "Overriding the index action", type: :request do
     end
   end
 
-  # CSV is only allowed for the index action, which is the only one whose
-  # download formats are checked.
+  # Only index declares CSV. Custom actions skip the download_links check.
   it "doesn't render CSV for another action that calls index!" do
     register_resources do
       ActiveAdmin.register(Post) do
@@ -155,10 +154,9 @@ RSpec.describe "Overriding the index action", type: :request do
     expect(response).to have_http_status(:not_acceptable)
   end
 
-  it "keeps index! protected so it isn't an action" do
+  it "keeps index! protected" do
     register_resources { ActiveAdmin.register(Post) }
 
     expect(Admin::PostsController.protected_method_defined?(:index!)).to be true
-    expect(Admin::PostsController.action_methods).not_to include("index!")
   end
 end

@@ -9,28 +9,25 @@ module ActiveAdmin
     #
     module Streaming
 
-      def index(options = {}, &block)
+      def index(options = {})
         super(options) do |format|
           format.csv { stream_csv }
-          block&.call(format)
+          yield(format) if block_given?
         end
       end
 
-      # InheritedResources aliases index! to its own index, so an index action
-      # that calls index! would skip the CSV format above. Add it here too, but
-      # after the caller's formats, so a CSV response given to index! still
-      # takes precedence. Only the index action gets it, as CSV is only allowed
-      # for index and its download formats are only checked there. Keep it
-      # protected as InheritedResources does so it isn't routable as an action.
-      def index!(options = {}, &block)
+      protected
+
+      # InheritedResources aliases index! to its own index, so it skips
+      # Streaming#index. Register CSV after the caller's formats so an
+      # explicit CSV response takes precedence. Only index declares CSV.
+      # Custom actions skip the download_links check.
+      def index!(options = {})
         super(options) do |format|
-          block&.call(format)
+          yield(format) if block_given?
           format.csv { stream_csv } if action_name == "index"
         end
       end
-      protected :index!
-
-      protected
 
       def stream_resource(&block)
         headers["X-Accel-Buffering"] = "no"
