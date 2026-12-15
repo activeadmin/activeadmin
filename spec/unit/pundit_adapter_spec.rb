@@ -133,6 +133,296 @@ RSpec.describe ActiveAdmin::PunditAdapter do
       end
     end
 
+    describe "with a decorated subject" do
+      let(:decorated) { decorator_class.new(Post.new) }
+      let(:namespaced_draper_decorator) do
+        stub_const("Foobar::PostDecorator", Class.new(Draper::Decorator) { decorates :post })
+      end
+      let(:namespaced_poro_decorator) do
+        decorator = Class.new do
+          attr_reader :model
+          delegate_missing_to :model
+
+          def initialize(model)
+            @model = model
+          end
+
+          def decorated?
+            true
+          end
+        end
+        stub_const("Foobar::PostPoroDecorator", decorator)
+      end
+      let(:top_level_draper_decorator) do
+        stub_const("TopLevelPostDecorator", Class.new(Draper::Decorator) { decorates :post })
+      end
+
+      subject(:policy) { auth.retrieve_policy(decorated) }
+
+      shared_examples "a policy for the decorated subject" do |policy_name|
+        it "uses #{policy_name}" do
+          expect(policy).to be_instance_of(policy_name.constantize)
+        end
+
+        it "passes the decorator to the policy as its record" do
+          expect(policy.record).to equal(decorated)
+        end
+      end
+
+      context "when no Pundit namespace is configured" do
+        context "and the decorator class is in a module" do
+          let(:decorator_class) { namespaced_draper_decorator }
+
+          it_behaves_like "a policy for the decorated subject", "PostPolicy"
+        end
+
+        context "and the decorator class is top level" do
+          let(:decorator_class) { top_level_draper_decorator }
+
+          it_behaves_like "a policy for the decorated subject", "PostPolicy"
+        end
+      end
+
+      context "when the Pundit namespace has a policy for the model" do
+        let(:policy_class) do
+          Class.new(ApplicationPolicy) do
+            def show?
+              true
+            end
+          end
+        end
+
+        before do
+          allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return :foobar
+          stub_const("Foobar::PostPolicy", policy_class)
+        end
+
+        context "and a Draper decorator class is in the policy namespace" do
+          let(:decorator_class) { namespaced_draper_decorator }
+
+          it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+
+          it "authorizes with the namespaced policy" do
+            expect(auth.authorized?(:read, decorated)).to eq true
+          end
+        end
+
+        context "and a PORO decorator class is in the policy namespace" do
+          let(:decorator_class) { namespaced_poro_decorator }
+
+          it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+        end
+
+        # A decorator only needs to delegate to its record, without decorated?
+        # or model, as shown in the decorators docs.
+        context "and a namespaced decorator only delegates to its record" do
+          let(:decorator_class) { stub_const("Foobar::PostPoroDecorator", Class.new(PostPoroDecorator)) }
+
+          it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+        end
+
+        context "and the decorator class is top level" do
+          let(:decorator_class) { top_level_draper_decorator }
+
+          it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+        end
+
+        # Without a model name, Pundit finds the policy by the decorator's own
+        # class, which is already in the namespace.
+        context "and a decorator in the policy namespace has no model name" do
+          let(:decorator_class) do
+            decorator = Class.new do
+              attr_reader :model
+
+              def initialize(model)
+                @model = model
+              end
+
+              def decorated?
+                true
+              end
+            end
+            stub_const("Foobar::PostDecorator", decorator)
+          end
+
+          before { stub_const("Foobar::PostDecoratorPolicy", Class.new(ApplicationPolicy)) }
+
+          it_behaves_like "a policy for the decorated subject", "Foobar::PostDecoratorPolicy"
+        end
+
+        it "uses the namespaced policy for an undecorated record" do
+          expect(auth.retrieve_policy(Post.new)).to be_instance_of(Foobar::PostPolicy)
+        end
+
+        context "and there is no top level policy for the model" do
+          before { hide_const("PostPolicy") }
+
+          context "and the decorator class is in the policy namespace" do
+            let(:decorator_class) { namespaced_draper_decorator }
+
+            it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+          end
+
+          context "and the decorator class is top level" do
+            let(:decorator_class) { top_level_draper_decorator }
+
+            it_behaves_like "a policy for the decorated subject", "Foobar::PostPolicy"
+          end
+        end
+      end
+
+      context "when a top level decorator wraps a model in the policy namespace" do
+        let(:model) { stub_const("Foobar::Thing", Class.new(Post)) }
+        let(:decorator_class) do
+          model
+          stub_const("ThingDecorator", Class.new(Draper::Decorator) { decorates "Foobar::Thing" })
+        end
+        let(:decorated) { decorator_class.new(model.new) }
+
+        before do
+          allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return :foobar
+          stub_const("Foobar::ThingPolicy", Class.new(ApplicationPolicy))
+        end
+
+        it_behaves_like "a policy for the decorated subject", "Foobar::ThingPolicy"
+
+        it "uses the same policy as the undecorated record" do
+          expect(auth.retrieve_policy(model.new)).to be_instance_of(Foobar::ThingPolicy)
+        end
+      end
+
+      context "when the Pundit namespace has no policy for the model" do
+        include_context "capture stderr"
+
+        let(:decorator_class) { namespaced_draper_decorator }
+
+        before do
+          allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return :foobar
+          ActiveAdmin.deprecator.behavior = :stderr
+        end
+
+        after do
+          ActiveAdmin.deprecator.behavior = :raise
+        end
+
+        it_behaves_like "a policy for the decorated subject", "PostPolicy"
+
+        it "warns that the top level policy is used" do
+          policy
+
+          expect($stderr.string).to include("ActiveAdmin was unable to find policy Foobar::PostPolicy. PostPolicy will be used instead.")
+        end
+      end
+    end
+
+    describe "with an explicit policy_class" do
+      before do
+        allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return :foobar
+        stub_const("SharedPostPolicy", Class.new(ApplicationPolicy))
+        stub_const("Foobar::SharedPostPolicy", Class.new(ApplicationPolicy))
+      end
+
+      context "on a model in the policy namespace" do
+        let(:model) do
+          klass = Class.new(Post) do
+            def self.policy_class
+              SharedPostPolicy
+            end
+          end
+          stub_const("Foobar::Report", klass)
+        end
+
+        it "keeps the explicit policy" do
+          expect(auth.retrieve_policy(model.new)).to be_instance_of(SharedPostPolicy)
+        end
+
+        it "keeps the explicit scope for a relation" do
+          shared_scope = Class.new(ApplicationPolicy::Scope) do
+            def resolve
+              scope.where(title: "Visible")
+            end
+          end
+          stub_const("SharedPostPolicy::Scope", shared_scope)
+          visible = model.create!(title: "Visible")
+          model.create!(title: "Hidden")
+
+          expect(auth.scope_collection(model.all)).to contain_exactly(visible)
+        end
+      end
+
+      context "on a model outside the policy namespace" do
+        let(:model) do
+          klass = Class.new(Post) do
+            def self.policy_class
+              SharedPostPolicy
+            end
+          end
+          stub_const("TopPost", klass)
+        end
+
+        it "adds the namespace" do
+          expect(auth.retrieve_policy(model.new)).to be_instance_of(Foobar::SharedPostPolicy)
+        end
+
+        it "uses the same policy for a record decorated in the namespace" do
+          record = model.new
+          decorator = Class.new(Draper::Decorator) do
+            decorates "TopPost"
+            delegate_all
+          end
+          stub_const("Foobar::TopPostDecorator", decorator)
+          decorated = decorator.new(record)
+
+          policy = auth.retrieve_policy(decorated)
+
+          expect(policy).to be_instance_of(Foobar::SharedPostPolicy)
+          expect(policy.record).to equal(decorated)
+        end
+      end
+    end
+
+    context "when a model in the policy namespace overrides its model name" do
+      before do
+        allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return :foobar
+        stub_const("SharedPostPolicy", Class.new(ApplicationPolicy))
+        stub_const("Foobar::SharedPostPolicy", Class.new(ApplicationPolicy))
+      end
+
+      let(:model) do
+        named_post = Class.new(Post) do
+          def self.model_name
+            ActiveModel::Name.new(self, nil, "SharedPost")
+          end
+        end
+        stub_const("Foobar::NamedPost", named_post)
+      end
+
+      it "uses the policy for the model name" do
+        expect(auth.retrieve_policy(model.new)).to be_instance_of(SharedPostPolicy)
+      end
+
+      it "uses the same policy for a Draper decorator in the namespace" do
+        record = model.new
+        decorator = Class.new(Draper::Decorator) do
+          decorates "Foobar::NamedPost"
+          delegate_all
+        end
+        stub_const("Foobar::NamedPostDecorator", decorator)
+        decorated = decorator.new(record)
+
+        policy = auth.retrieve_policy(decorated)
+
+        expect(policy).to be_instance_of(SharedPostPolicy)
+        expect(policy.record).to equal(decorated)
+      end
+
+      it "uses the same policy for a plain Ruby decorator in the namespace" do
+        decorator = stub_const("Foobar::NamedPostDecorator", Class.new(PostPoroDecorator))
+
+        expect(auth.retrieve_policy(decorator.new(model.new))).to be_instance_of(SharedPostPolicy)
+      end
+    end
+
     context "when Pundit is unable to find policy scope" do
       let(:collection) { double("collection", to_sym: :collection) }
       subject(:scope) { auth.scope_collection(collection, :read) }
