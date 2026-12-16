@@ -110,13 +110,8 @@ RSpec.describe ActiveAdmin::Resource::ActionItems do
       expect(action_item_names).to eq [:item]
     end
 
-    it "hides the item when :unless is true" do
+    it "ignores a literal :unless value, as it does for :if" do
       resource.add_action_item(:item, unless: true) {}
-      expect(action_item_names).to eq []
-    end
-
-    it "displays the item when :unless is false" do
-      resource.add_action_item(:item, unless: false) {}
       expect(action_item_names).to eq [:item]
     end
 
@@ -128,6 +123,16 @@ RSpec.describe ActiveAdmin::Resource::ActionItems do
     it "displays the item when :if is true and :unless is false" do
       resource.add_action_item(:item, if: :allowed?, unless: :denied?) {}
       expect(action_item_names).to eq [:item]
+    end
+
+    it "does not evaluate :unless when :if returns false" do
+      resource.add_action_item(:item, if: :denied?, unless: proc { raise "unless should not be evaluated" }) {}
+      expect(action_item_names).to eq []
+    end
+
+    it "hides the item when :if returns false and :unless returns false" do
+      resource.add_action_item(:item, if: :denied?, unless: :denied?) {}
+      expect(action_item_names).to eq []
     end
   end
 

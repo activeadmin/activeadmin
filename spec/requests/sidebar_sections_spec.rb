@@ -190,7 +190,7 @@ RSpec.describe "Sidebar sections", type: :request do
   it "does not render a sidebar with unless clause that returns true" do
     register_resources do
       ActiveAdmin.register Post do
-        sidebar :help, only: :show, unless: proc { !current_active_admin_user.nil? } do
+        sidebar :help, only: :show, unless: proc { true } do
           "Need help? Email us at help@example.com"
         end
       end
@@ -204,7 +204,7 @@ RSpec.describe "Sidebar sections", type: :request do
   it "renders a sidebar with unless clause that returns false" do
     register_resources do
       ActiveAdmin.register Post do
-        sidebar :help, only: :show, unless: proc { current_active_admin_user.nil? } do
+        sidebar :help, only: :show, unless: proc { false } do
           "Need help? Email us at help@example.com"
         end
       end
