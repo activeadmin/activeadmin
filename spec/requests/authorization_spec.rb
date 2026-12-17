@@ -55,6 +55,53 @@ RSpec.describe "Authorization", type: :request do
     end
   end
 
+  context "with a Pundit policy and decorator in the admin namespace" do
+    before do
+      allow(ActiveAdmin.application).to receive(:pundit_policy_namespace).and_return(:admin)
+      # The top-level PostPolicy permits deletion. The admin policy denies it.
+      policy = Class.new(PostPolicy) do
+        def show?
+          true
+        end
+
+        def destroy?
+          false
+        end
+      end
+      stub_const("Admin::PostPolicy", policy)
+
+      # The page header and navigation also authorize the test app's resources.
+      [AdminUserPolicy, CompanyPolicy, ProfilePolicy, StorePolicy, ActiveAdmin::PagePolicy, ActiveAdmin::CommentPolicy].each do |klass|
+        stub_const("Admin::#{klass.name}", klass)
+      end
+
+      decorator = stub_const("Admin::PostDecorator", Class.new(PostDecorator) { decorates :post })
+      use_authorization_adapter(:pundit) { decorate_with decorator }
+    end
+
+    it "uses the admin policy for the index row" do
+      get admin_posts_path
+
+      row = response_html.find("tr", text: "Hello World")
+      expect(row).to have_link("View")
+      expect(row).to have_no_link("Delete")
+    end
+
+    it "uses the admin policy on the show page" do
+      get admin_post_path(post_record)
+
+      expect(response_html).to have_page_title("Hello World")
+      expect(response_html).to have_no_css("[data-test-action-items] a", text: "Delete Post")
+    end
+
+    it "denies deletion of the decorated post" do
+      delete admin_post_path(post_record), headers: { "HTTP_REFERER" => admin_posts_path }
+
+      expect(flash[:error]).to eq denied_message
+      expect(Post.exists?(post_record.id)).to be true
+    end
+  end
+
   it "enforces permissions when the adapter is configured by class name" do
     use_authorization_adapter(:cancan)
     set_namespace_setting(:admin, :authorization_adapter, "ActiveAdmin::CanCanAdapter")

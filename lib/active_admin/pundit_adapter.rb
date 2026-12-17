@@ -87,11 +87,23 @@ module ActiveAdmin
     end
 
     def namespace(object)
-      if default_policy_namespace && !object.class.to_s.start_with?("#{default_policy_module}::")
-        [default_policy_namespace.to_sym, object]
-      else
+      return object unless default_policy_namespace
+
+      if policy_owner(object).class.to_s.start_with?("#{default_policy_module}::")
         object
+      else
+        [default_policy_namespace.to_sym, object]
       end
+    end
+
+    # A decorator that answers model_name gets its policy named after the
+    # record it wraps, so decide on the namespace from that record's class.
+    # Pundit still receives the decorator as the policy's record.
+    def policy_owner(object)
+      return object unless object.respond_to?(:model_name)
+
+      record = ResourceController::Decorators.undecorate(object)
+      record.respond_to?(:to_model) ? record.to_model : record
     end
 
     def default_policy_class
