@@ -142,6 +142,16 @@ action_item :super_action,
 end
 ```
 
+Use the `:unless` option to hide them when a condition is true:
+
+```ruby
+action_item :publish,
+            only: :show,
+            unless: proc{ resource.published? } do
+  link_to 'Publish', publish_admin_post_path(resource), method: :put
+end
+```
+
 By default action items are positioned in the same order as they defined (after default actions),
 but it’s also possible to specify their position manually:
 

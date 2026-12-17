@@ -25,6 +25,10 @@ module ActiveAdmin
       #                         this action item on.
       #                 :except: A single or array of controller actions not to
       #                          display this action item on.
+      #                 :if: A method name or proc. Display the action item only
+      #                      when it returns a truthy value.
+      #                 :unless: A method name or proc. Do not display the action
+      #                          item when it returns a truthy value.
       #                 :priority: A single integer value. To control the display order. Default is 10.
       def add_action_item(name, options = {}, &block)
         self.action_items << ActiveAdmin::ActionItem.new(name, options, &block)
