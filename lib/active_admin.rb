@@ -18,6 +18,7 @@ end
 module ActiveAdmin
 
   autoload :VERSION, "active_admin/version"
+  autoload :ActionPolicyAdapter, "active_admin/action_policy_adapter"
   autoload :Application, "active_admin/application"
   autoload :Authorization, "active_admin/authorization_adapter"
   autoload :AuthorizationAdapter, "active_admin/authorization_adapter"
