@@ -91,7 +91,7 @@ module ActiveAdmin
 
       def filter
         resource.filters[condition.key.to_sym] ||
-          resource.filters[condition.key.remove("_#{condition.predicate.name}").to_sym] ||
+          resource.filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym] ||
           resource.filters[name.to_sym]
       end
 
