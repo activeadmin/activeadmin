@@ -11,6 +11,8 @@ group :development, :test do
   gem "devise"
 
   gem "rails", "~> 8.0.0"
+  # Rails 8.0 passes quirks_mode to JSON.generate, which json 3.0 rejects
+  gem "json", "< 3"
 
   gem "sprockets-rails"
   gem "ransack", ">= 4.2.0", "< 6.0" # TODO: remove version constraint when https://github.com/activeadmin/activeadmin/issues/9135 is resolved
