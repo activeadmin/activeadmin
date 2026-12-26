@@ -52,4 +52,25 @@ RSpec.describe "Index navigation", type: :system, js: true do
     params = Rack::Utils.parse_nested_query(URI(page.current_url).query)
     expect(params).to include("scope" => "published", "q" => { "title_cont" => "Target" }, "per_page" => "4", "order" => "title_desc")
   end
+
+  it "returns to the first page when changing page size" do
+    %w[A B C D E F].each { |suffix| Post.create!(title: "Post #{suffix}") }
+    register_resources do
+      ActiveAdmin.register Post do
+        config.per_page = [2, 4]
+        config.sort_order = "title_asc"
+        index { column :title }
+      end
+    end
+
+    visit admin_posts_path(page: 3)
+
+    expect(page).to have_text("Showing 5-6 of 6")
+
+    find("select.pagination-per-page").select("4")
+
+    expect(page).to have_text("Showing 1-4 of 6")
+    params = Rack::Utils.parse_nested_query(URI(page.current_url).query)
+    expect(params).to eq("per_page" => "4")
+  end
 end
