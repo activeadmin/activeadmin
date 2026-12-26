@@ -36,6 +36,9 @@ jobs:
           - ruby: '4.1'
             os: ubuntu-latest
             rails: rails_72
+          - ruby: '4.1'
+            os: ubuntu-latest
+            rails: rails_80
           - ruby: '4.0'
             os: ubuntu-latest
             rails: rails_72
