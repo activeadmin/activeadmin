@@ -110,6 +110,16 @@ RSpec.describe ActiveAdmin::Resource::ActionItems do
       expect(action_item_names).to eq [:item]
     end
 
+    it "hides the item when the :unless method name is a string and returns true" do
+      resource.add_action_item(:item, unless: "allowed?") {}
+      expect(action_item_names).to eq []
+    end
+
+    it "ignores a literal :if value" do
+      resource.add_action_item(:item, if: false) {}
+      expect(action_item_names).to eq [:item]
+    end
+
     it "ignores a literal :unless value, as it does for :if" do
       resource.add_action_item(:item, unless: true) {}
       expect(action_item_names).to eq [:item]
