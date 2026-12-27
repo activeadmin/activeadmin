@@ -212,45 +212,38 @@ RSpec.describe "Comments" do
   end
 
   describe "ActiveAdmin::Comment registration" do
-    let(:namespace) { application.namespace(namespace_name) }
-    let(:enable_resource_comment) { false }
-
-    before do
-      namespace.comments = enable_comments
-      resource = ActiveAdmin::Resource.new(namespace, Post)
-      resource.comments = enable_resource_comment
-      namespace.resources.add(resource)
-
-      # Manually trigger the before_load, after_load event
-      ActiveSupport::Notifications.instrument ActiveAdmin::Application::BeforeLoadEvent, { active_admin_application: application }
-      ActiveSupport::Notifications.instrument ActiveAdmin::Application::AfterLoadEvent, { active_admin_application: application }
+    let(:comment_resource) { ActiveAdmin.application.namespace(:admin).resource_for(ActiveAdmin::Comment) }
+    let(:comment_routes) do
+      Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/comments" }
     end
 
-    context "when namespace.comments is true" do
-      let(:namespace_name) { :admin_with_comments }
-      let(:enable_comments) { true }
+    it "registers comments when the namespace allows them" do
+      register_resources { ActiveAdmin.register Post }
 
-      it "registers ActiveAdmin::Comment" do
-        expect(defined?(AdminWithComments::CommentsController)).to be_truthy
-      end
+      expect(comment_resource).to be_present
+      expect(comment_routes).to be_present
     end
 
-    context "when namespace.comments is false" do
-      let(:namespace_name) { :admin_without_comments }
-      let(:enable_comments) { false }
-
-      it "does not register ActiveAdmin::Comment" do
-        expect(defined?(AdminWithoutComments::CommentsController)).to be_falsey
+    it "does not register comments when the namespace and its resources don't allow them" do
+      register_resources do
+        set_namespace_setting(:admin, :comments, false)
+        ActiveAdmin.register Post
+        ActiveAdmin.register_page "Status"
       end
 
-      context "when namespace.resources has a resource with comments enabled" do
-        let(:namespace_name) { :resource_with_comments }
-        let(:enable_resource_comment) { true }
+      expect(comment_resource).to be_nil
+      expect(comment_routes).to be_empty
+    end
 
-        it "registers ActiveAdmin::Comment" do
-          expect(defined?(ResourceWithComments::CommentsController)).to be_truthy
-        end
+    it "registers comments without a menu item when only a resource allows them" do
+      register_resources do
+        set_namespace_setting(:admin, :comments, false)
+        ActiveAdmin.register(Post) { config.comments = true }
       end
+
+      expect(comment_resource).to be_present
+      expect(comment_resource).not_to be_include_in_menu
+      expect(comment_routes).to be_present
     end
   end
 end
