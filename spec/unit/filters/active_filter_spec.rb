@@ -191,6 +191,13 @@ RSpec.describe ActiveAdmin::Filters::ActiveFilter do
         expect(subject.label).to eq("#{label} contains")
       end
     end
+
+    it "preserves the predicate text inside the filter name" do
+      resource.add_filter(:author_age_in_five_years, label: "Future age")
+      condition = Post.ransack(author_age_in_five_years_in: [30]).conditions.first
+
+      expect(described_class.new(resource, condition).label).to eq("Future age in")
+    end
   end
 
   context "the association uses a different primary_key than the related class' primary_key" do
