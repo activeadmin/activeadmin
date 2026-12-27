@@ -76,6 +76,11 @@ RSpec.describe ActiveAdmin::Filters::ActiveFilter do
       expect(values_for(position_null: "1")).to eq ["1"]
     end
 
+    it "should be unchanged when the condition has multiple fields" do
+      expect(values_for(position_or_title_eq: "1")).to eq ["1"]
+      expect(values_for(title_or_position_eq: "1")).to eq ["1"]
+    end
+
     it "should prefer labels from the filter's collection" do
       resource.add_filter(:position, as: :select, collection: { "Needs QA" => 1 })
 

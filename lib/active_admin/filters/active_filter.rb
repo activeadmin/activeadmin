@@ -120,8 +120,11 @@ module ActiveAdmin
       end
 
       def enum_labels
+        # With multiple fields, the value is not only a value of the enum.
+        return {} unless value_predicate? && condition.attributes.one?
+
         klass = condition_attribute.klass
-        return {} unless value_predicate? && klass.respond_to?(:defined_enums)
+        return {} unless klass.respond_to?(:defined_enums)
 
         # Rails accepts either the enum's key or its database value.
         enum = klass.defined_enums.fetch(name.to_s, {})
