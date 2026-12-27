@@ -103,7 +103,7 @@ az:
       multiple_without_total: 'Nəticə: %{model} <b>%{from}&nbsp;-&nbsp;%{to}</b>'
       one: 'Nəticə: <b>1</b> %{model}'
       one_page: 'Nəticə: <b>%{n}</b> %{model}'
-    powered_by: Работает на %{active_admin} %{version}
+    powered_by: Powered by %{active_admin} %{version}
     previous: Geri
     search_status:
       no_current_filters: Heç biri
