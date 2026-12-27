@@ -60,8 +60,7 @@ module ActiveAdmin
         else
           # Set except option to prevent sensitive fields from being shown in forms by default.
           opts = args.extract_options!
-          opts[:except] ||= []
-          ActiveAdmin.application.filter_attributes.each { |e| opts[:except] << e }
+          opts[:except] = Array.wrap(opts[:except]) + ActiveAdmin.application.filter_attributes
           args << opts
 
           proxy_call_to_form(:inputs, *args, &block)
