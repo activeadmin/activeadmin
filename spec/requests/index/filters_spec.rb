@@ -227,6 +227,35 @@ RSpec.describe "Index filters", type: :request do
       expect(response_html).to have_css("[data-filter='body_eq'] strong", exact_text: "World")
     end
 
+    it "does not show the collection labels of a hidden filter" do
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :title, as: :select, if: proc { false }, collection: [["Internal title", "x"]]
+          filter :body, as: :select, unless: proc { true }, collection: [["Internal body", "y"]]
+        end
+      end
+
+      get admin_posts_path, params: { q: { title_eq: "x", body_eq: "y" } }
+
+      expect(response_html).to have_css("[data-filter='title_eq'] strong", exact_text: "x")
+      expect(response_html).to have_css("[data-filter='body_eq'] strong", exact_text: "y")
+    end
+
+    it "does not show the collection labels of a hidden filter that shares its collection proc with a visible one" do
+      countries = -> { [["USA", "us"]] }
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :title, as: :select, collection: countries
+          filter :body, as: :select, if: proc { false }, collection: countries
+        end
+      end
+
+      get admin_posts_path, params: { q: { title_eq: "us", body_eq: "us" } }
+
+      expect(response_html).to have_css("[data-filter='title_eq'] strong", exact_text: "USA")
+      expect(response_html).to have_css("[data-filter='body_eq'] strong", exact_text: "us")
+    end
+
     it "shows the humanized enum key when the filter has no collection" do
       register_resources do
         ActiveAdmin.register(EnumPost) { filter :position }

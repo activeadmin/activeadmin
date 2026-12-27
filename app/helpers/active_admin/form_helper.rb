@@ -85,17 +85,20 @@ module ActiveAdmin
       end
     end
 
-    # Returns a filter's collection. The filters form and the current filters
-    # both use it, so a proc is evaluated once per view as it may be slow.
-    # The proc of a hidden filter is skipped, as it may not be safe to call.
+    # Returns a filter's collection, or nil when the filter is hidden, as its
+    # labels may be private and its proc may not be safe to call. The filters form
+    # and the current filters both use it, so a proc is evaluated once per view as
+    # it may be slow.
     def evaluate_filter_collection(options)
+      return unless display_filter?(options)
+
       collection = options[:collection]
       return collection unless collection.is_a?(Proc)
 
       @evaluated_filter_collections ||= {}.compare_by_identity
       return @evaluated_filter_collections[collection] if @evaluated_filter_collections.key?(collection)
 
-      @evaluated_filter_collections[collection] = instance_exec(&collection) if display_filter?(options)
+      @evaluated_filter_collections[collection] = instance_exec(&collection)
     end
 
     private
