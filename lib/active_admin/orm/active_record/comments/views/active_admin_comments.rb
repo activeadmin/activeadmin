@@ -8,7 +8,8 @@ module ActiveAdmin
         builder_method :active_admin_comments_for
 
         def build(resource)
-          if authorized?(ActiveAdmin::Auth::READ, ActiveAdmin::Comment)
+          # There are no comments routes when nothing in the namespace enables comments
+          if active_admin_namespace.resource_for(ActiveAdmin::Comment) && authorized?(ActiveAdmin::Auth::READ, ActiveAdmin::Comment)
             comments = active_admin_authorization.scope_collection(ActiveAdmin::Comment.find_for_resource_in_namespace(resource, active_admin_namespace.name).includes(:author).page(params[:page]))
             render("active_admin/shared/resource_comments", resource: resource, comments: comments, comment_form_url: comment_form_url)
           end

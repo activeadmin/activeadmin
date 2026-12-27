@@ -29,6 +29,19 @@ RSpec.describe "Disabling comments", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  it "renders nothing for an explicit comments helper" do
+    register_resources do
+      ActiveAdmin.register Post do
+        show { active_admin_comments_for(resource) }
+      end
+    end
+
+    get admin_post_path(Post.create!(title: "Hello World"))
+
+    expect(response).to have_http_status(:ok)
+    expect(response_html).to have_no_css("#active-admin-comments-form")
+  end
+
   it "keeps comments only for a namespace that enables them" do
     register_resources do
       set_namespace_setting(:public, :comments, true)
