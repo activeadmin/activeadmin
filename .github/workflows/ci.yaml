@@ -22,6 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
+          - "4.1"
           - "4.0"
           - "3.4"
           - "3.3"
@@ -32,6 +33,12 @@ jobs:
           - rails_80
           - rails_72
         exclude:
+          - ruby: '4.1'
+            os: ubuntu-latest
+            rails: rails_72
+          - ruby: '4.1'
+            os: ubuntu-latest
+            rails: rails_80
           - ruby: '4.0'
             os: ubuntu-latest
             rails: rails_72
