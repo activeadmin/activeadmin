@@ -136,6 +136,9 @@ The Tailwind config file now uses ES module syntax. To fix it, either:
 
 - Replace `as: :datepicker` with Formtastic's `as: :date_picker` for native HTML date input.
 - Replace `active_admin_comments` with `active_admin_comments_for(resource)`.
+- Comments routes are no longer added when comments are disabled with `config.comments = false`, unless a namespace or resource enables them.
+  - If you call `active_admin_comments_for` with comments disabled, set `config.comments = true` on a resource in that namespace.
+  - If you registered `ActiveAdmin::Comment` yourself to hide the comments pages, remove that registration.
 - In a sidebar section, replace `attributes_table` with `attributes_table_for(resource)`.
 - The `IndexAsBlog`, `IndexAsBlock` and `IndexAsGrid` components have been removed. Please create your own custom index-as components which remain supported.
 - Batch Actions Form DSL has been replaced with Rails partial support so you can supply your own custom form and modal.

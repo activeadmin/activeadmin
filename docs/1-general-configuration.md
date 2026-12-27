@@ -155,6 +155,10 @@ ActiveAdmin.register Post do
 end
 ```
 
+When comments are disabled for the application or a namespace, the comments
+routes are not added. To enable comments for a single resource, set
+`config.comments = true` in its registration.
+
 You can change the name under which comments are registered:
 
 ```ruby
