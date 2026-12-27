@@ -179,10 +179,13 @@ RSpec.describe "Batch actions", type: :system, js: true do
   end
 
   it "submits the selected records and values from a custom modal form" do
+    first_tag = Tag.create!(name: "Rails")
+    second_tag = Tag.create!(name: "Ruby")
+
     register_posts do
       batch_action :set_starred, partial: "starred_batch_action_form",
                                  link_html_options: { "data-modal-target": "starred-batch-action-modal", "data-modal-show": "starred-batch-action-modal" } do |ids, inputs|
-        if inputs["starred"] == "true"
+        if inputs["starred"] == "true" && inputs["tags[]"] == [first_tag.id.to_s, second_tag.id.to_s]
           Post.where(id: ids).update_all(starred: true)
           redirect_to collection_path, notice: "Successfully flagged 10 posts"
         else
@@ -200,6 +203,8 @@ RSpec.describe "Batch actions", type: :system, js: true do
       expect(page).to have_text("Toggle Starred")
       expect(page).to have_field("Starred", type: "checkbox")
       check "Starred"
+      select "Rails", from: "batch-action-tags"
+      select "Ruby", from: "batch-action-tags"
       click_button "Submit"
     end
 
