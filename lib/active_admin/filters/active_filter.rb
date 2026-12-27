@@ -123,11 +123,8 @@ module ActiveAdmin
         # With multiple fields, the value is not only a value of the enum.
         return {} unless value_predicate? && condition.attributes.one?
 
-        klass = condition_attribute.klass
-        return {} unless klass.respond_to?(:defined_enums)
-
         # Rails accepts either the enum's key or its database value.
-        enum = klass.defined_enums.fetch(name.to_s, {})
+        enum = condition_attribute.klass.defined_enums.fetch(name.to_s, {})
         enum.to_h { |key, value| [value.to_s, key.humanize] }.merge(enum.to_h { |key, _| [key, key.humanize] })
       end
 
