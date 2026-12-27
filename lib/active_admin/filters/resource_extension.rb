@@ -179,7 +179,7 @@ module ActiveAdmin
       def active_search_sidebar_section
         name = :active_search
         ActiveAdmin::SidebarSection.new name, only: :index, if: -> { active_admin_config.current_filters_enabled? && (params[:q] || params[:scope]) } do
-          filters = ActiveAdmin::Filters::Active.new(active_admin_config, assigns[:search])
+          filters = ActiveAdmin::Filters::Active.new(active_admin_config, assigns[:search], view_context: helpers)
           render "active_filters", active_filters: filters
         end
       end

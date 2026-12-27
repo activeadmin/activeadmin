@@ -46,6 +46,66 @@ RSpec.describe ActiveAdmin::Filters::ActiveFilter do
     end
   end
 
+  describe "values of an enum attribute" do
+    let(:resource_klass) do
+      stub_const(
+        "EnumPost",
+        Class.new(Post) do
+          enum :position, { draft: 0, in_review: 1, published: 2 }
+        end
+      )
+    end
+    let(:resource) { namespace.register(resource_klass) }
+
+    def values_for(query)
+      described_class.new(resource, resource_klass.ransack(query).conditions.first).values
+    end
+
+    it "should be humanized keys, whether searched by database value or key" do
+      expect(values_for(position_eq: "1")).to eq ["In review"]
+      expect(values_for(position_not_eq: 1)).to eq ["In review"]
+      expect(values_for(position_in: ["draft", "2"])).to eq ["Draft", "Published"]
+    end
+
+    it "should be unchanged when the enum does not define them" do
+      expect(values_for(position_eq: "99")).to eq ["99"]
+    end
+
+    it "should be unchanged when the predicate does not compare for equality" do
+      expect(values_for(position_gt: "1")).to eq ["1"]
+      expect(values_for(position_null: "1")).to eq ["1"]
+    end
+
+    it "should prefer labels from the filter's collection" do
+      resource.add_filter(:position, as: :select, collection: { "Needs QA" => 1 })
+
+      expect(values_for(position_eq: "1")).to eq ["Needs QA"]
+      expect(values_for(position_eq: "2")).to eq ["Published"]
+    end
+
+    it "should be keys as given when the filter's collection is the enum mapping" do
+      resource.add_filter(:position, as: :select, collection: resource_klass.positions)
+
+      expect(values_for(position_eq: "1")).to eq ["in_review"]
+    end
+
+    it "should be unchanged when the filter's collection lists them without labels" do
+      resource.add_filter(:position, as: :select, collection: resource_klass.positions.keys)
+
+      expect(values_for(position_eq: "in_review")).to eq ["in_review"]
+    end
+
+    it "should ignore a collection proc without a view context" do
+      resource.add_filter(:position, as: :select, collection: -> { raise "evaluated" })
+
+      expect(values_for(position_eq: "1")).to eq ["In review"]
+    end
+
+    it "should not use an enum of the resource for an association's attribute" do
+      expect(values_for(taggings_position_eq: "1")).to eq ["1"]
+    end
+  end
+
   it "should pick predicate name translation" do
     expect(subject.predicate_name).to eq(I18n.t("ransack.predicates.eq"))
   end
@@ -259,73 +319,6 @@ RSpec.describe ActiveAdmin::Filters::ActiveFilter do
       stub_const("::#{resource_klass.name}", resource_klass)
 
       expect(subject.values.first).to eq user
-    end
-  end
-
-  describe "Enum values in current search status view" do
-    enum_attributes = Store.defined_enums
-    let(:resource_klass) { Store }
-    let(:resource) do
-      namespace.register(resource_klass)
-    end
-    enum_attributes.each do |enum_attribute, enum_options|
-      enum_options.each do |enum_label, enum_value|
-        context "with no custom collection provided as filter options" do
-          let(:search) do
-            resource_klass.ransack("#{enum_attribute}_eq" => enum_value.to_s)
-          end
-
-          it "should use the enum label from enum definition instead of the database value" do
-            expect(subject.values.first).to eq enum_label.to_s.humanize
-          end
-        end
-      end
-    end
-
-    context "with custom array collection for filter options" do
-      let(:resource) do
-        namespace.register(resource_klass) do
-          filter :reject_reason, as: :select, collection: [[:not_a_good_fit, "0"], ["\u274c Vetoed", "10"]]
-        end
-      end
-      let(:search) do
-        resource_klass.ransack(reject_reason_eq: "10")
-      end
-
-      it "should use the collection label instead of the database value" do
-        expect(subject.values.first).to eq "\u274c Vetoed".humanize
-      end
-    end
-
-    context "with custom hash collection for filter options" do
-      let(:resource) do
-        namespace.register(resource_klass) do
-          filter :reject_reason, as: :select, collection: { requirements_not_met: 0, "\u274c Vetoed" => 10 }
-        end
-      end
-      let(:search) do
-        resource_klass.ransack(reject_reason_eq: "0")
-      end
-
-      it "should use the queried value as a fallback, even if the lookup failed" do
-        expect(subject.values.first).to eq :requirements_not_met.to_s.humanize
-      end
-    end
-
-    context "filtering by multiple selections" do
-      let(:resource) do
-        namespace.register(resource_klass) do
-          filter :reject_reason, as: :select, collection: { requirements_not_met: 0, "\u274c Vetoed" => 10 }
-        end
-      end
-      let(:search) do
-        resource_klass.ransack(reject_reason_in: ["0", "10"])
-      end
-
-      it "should perform label lookups for multiple items, in case of multiple selections" do
-        expect(subject.values.first).to eq :requirements_not_met.to_s.humanize
-        expect(subject.values.second).to eq "\u274c Vetoed".to_s.humanize
-      end
     end
   end
 end

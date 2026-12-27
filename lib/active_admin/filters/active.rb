@@ -10,10 +10,12 @@ module ActiveAdmin
 
       # @param resource [ActiveAdmin::Resource] current resource
       # @param search [Ransack::Search] search object
+      # @param view_context [ActionView::Base] where to evaluate filter collection procs
       #
       # @see ActiveAdmin::ResourceController::DataAccess#apply_filtering
-      def initialize(resource, search)
+      def initialize(resource, search, view_context: nil)
         @resource = resource
+        @view_context = view_context
         # Ransack::Search uses method_missing for #conditions, so gate on the class.
         @filters = search.is_a?(::Ransack::Search) ? build_filters(search.conditions) : []
         @scopes = search.instance_variable_get(:@scope_args)
@@ -26,7 +28,7 @@ module ActiveAdmin
       private
 
       def build_filters(conditions)
-        conditions.map { |condition| ActiveFilter.new(resource, condition.dup) }
+        conditions.map { |condition| ActiveFilter.new(resource, condition.dup, view_context: @view_context) }
       end
     end
   end

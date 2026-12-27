@@ -68,8 +68,7 @@ module ActiveAdmin
         f.template.concat hidden_field_tags_for(params, except: except_hidden_fields)
 
         filters.each do |attribute, opts|
-          next if opts.key?(:if) && !call_method_or_proc_on(self, opts[:if])
-          next if opts.key?(:unless) && call_method_or_proc_on(self, opts[:unless])
+          next unless display_filter?(opts)
 
           filter_opts = opts.except(:if, :unless)
           filter_opts[:input_html] = instance_exec(&filter_opts[:input_html]) if filter_opts[:input_html].is_a?(Proc)
@@ -86,7 +85,27 @@ module ActiveAdmin
       end
     end
 
+    # Returns a filter's collection. The filters form and the current filters
+    # both use it, so a proc is evaluated once per view as it may be slow.
+    # The proc of a hidden filter is skipped, as it may not be safe to call.
+    def evaluate_filter_collection(options)
+      collection = options[:collection]
+      return collection unless collection.is_a?(Proc)
+
+      @evaluated_filter_collections ||= {}.compare_by_identity
+      return @evaluated_filter_collections[collection] if @evaluated_filter_collections.key?(collection)
+
+      @evaluated_filter_collections[collection] = instance_exec(&collection) if display_filter?(options)
+    end
+
     private
+
+    def display_filter?(options)
+      return false if options.key?(:if) && !call_method_or_proc_on(self, options[:if])
+      return false if options.key?(:unless) && call_method_or_proc_on(self, options[:unless])
+
+      true
+    end
 
     def except_hidden_fields
       [:q, :page]

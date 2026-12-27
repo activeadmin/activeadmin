@@ -92,4 +92,159 @@ RSpec.describe "Index filters", type: :request do
       expect(response_html).to have_css("[data-filter='title_cont']", text: "Post title contains")
     end
   end
+
+  describe "current filter values" do
+    before do
+      stub_const(
+        "EnumPost",
+        Class.new(Post) do
+          enum :position, { draft: 0, in_review: 1, published: 2 }
+        end
+      )
+    end
+
+    it "shows collection labels exactly as given" do
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :title, as: :select, collection: [["USA", "us", { class: "country" }], ["iPhone", "ip", { class: "device" }]]
+        end
+      end
+
+      get admin_posts_path, params: { q: { title_in: ["us", "ip"] } }
+
+      expect(response_html).to have_css("[data-filter='title_in'] strong", exact_text: "USA and iPhone")
+    end
+
+    it "shows the same text as the dropdown when the collection is an enum mapping" do
+      register_resources do
+        ActiveAdmin.register(EnumPost) { filter :position, as: :select, collection: EnumPost.positions }
+      end
+
+      get admin_enum_posts_path, params: { q: { position_eq: "1" } }
+
+      expect(response_html).to have_select("Position", selected: "in_review")
+      expect(response_html).to have_css("[data-filter='position_eq'] strong", exact_text: "in_review")
+    end
+
+    it "shows the same text as the dropdown when the collection is a list of enum keys" do
+      register_resources do
+        ActiveAdmin.register(EnumPost) { filter :position, as: :select, collection: EnumPost.positions.keys }
+      end
+
+      get admin_enum_posts_path, params: { q: { position_eq: "in_review" } }
+
+      expect(response_html).to have_select("Position", selected: "in_review")
+      expect(response_html).to have_css("[data-filter='position_eq'] strong", exact_text: "in_review")
+    end
+
+    it "shows the same text as the dropdown when the collection has custom labels for an enum" do
+      register_resources do
+        ActiveAdmin.register(EnumPost) { filter :position, as: :select, collection: [["Needs QA", 1], ["Live", 2]] }
+      end
+
+      get admin_enum_posts_path, params: { q: { position_eq: "1" } }
+
+      expect(response_html).to have_select("Position", selected: "Needs QA")
+      expect(response_html).to have_css("[data-filter='position_eq'] strong", exact_text: "Needs QA")
+    end
+
+    it "shows the record, not the collection label, for an association filter" do
+      author = User.create!(first_name: "Jane", last_name: "Doe")
+      register_resources do
+        ActiveAdmin.register(Post) { filter :author_id, as: :select, collection: -> { [["Custom label", author.id]] } }
+      end
+
+      get admin_posts_path, params: { q: { author_id_eq: author.id } }
+
+      expect(response_html).to have_select("Author", selected: "Custom label")
+      expect(response_html).to have_css("[data-filter='author_id_eq'] strong", exact_text: "Jane Doe")
+    end
+
+    it "shows the labels of a filter that includes its predicate" do
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :published_date_present, as: :select, collection: { "Scheduled" => true, "Unscheduled" => false }
+        end
+      end
+
+      get admin_posts_path, params: { q: { published_date_present: "true" } }
+
+      expect(response_html).to have_css("[data-filter='published_date_present'] strong", exact_text: "Scheduled")
+    end
+
+    it "shows a submitted value that has no label as is" do
+      register_resources do
+        ActiveAdmin.register(Post) { filter :title, as: :select, collection: [["USA", "us"]] }
+      end
+
+      get admin_posts_path, params: { q: { title_eq: "foo_BAR" } }
+
+      expect(response_html).to have_css("[data-filter='title_eq'] strong", exact_text: "foo_BAR")
+    end
+
+    it "evaluates a collection proc in the view, like the filter form" do
+      register_resources do
+        ActiveAdmin.register EnumPost do
+          filter :position, as: :check_boxes, collection: -> { EnumPost.positions.map { |key, value| ["#{resource_class.name} #{key}", value] } }
+        end
+      end
+
+      get admin_enum_posts_path, params: { q: { position_in: ["0", "2"] } }
+
+      expect(response_html).to have_checked_field("EnumPost draft")
+      expect(response_html).to have_css("[data-filter='position_in'] strong", exact_text: "EnumPost draft and EnumPost published")
+    end
+
+    [false, true].each do |current_filters_first|
+      it "evaluates a collection proc once when the #{current_filters_first ? "current filters render" : "form renders"} first" do
+        evaluated = []
+        register_resources do
+          ActiveAdmin.register Post do
+            filter :title, as: :select, collection: -> { evaluated << :collection; [["USA", "us"]] }
+            config.sidebar_sections.reverse! if current_filters_first
+          end
+        end
+
+        get admin_posts_path, params: { q: { title_eq: "us", title_not_eq: "ca" } }
+
+        expect(response_html).to have_select("Title", selected: "USA")
+        expect(response_html).to have_css("[data-filter='title_eq'] strong", exact_text: "USA")
+        expect(evaluated).to eq [:collection]
+      end
+    end
+
+    it "does not evaluate the collection proc of a hidden filter" do
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :title, as: :select, if: proc { false }, collection: -> { raise "evaluated" }
+          filter :body, as: :select, unless: proc { true }, collection: -> { raise "evaluated" }
+        end
+      end
+
+      get admin_posts_path, params: { q: { title_eq: "Hello", body_eq: "World" } }
+
+      expect(response_html).to have_css("[data-filter='title_eq'] strong", exact_text: "Hello")
+      expect(response_html).to have_css("[data-filter='body_eq'] strong", exact_text: "World")
+    end
+
+    it "shows the humanized enum key when the filter has no collection" do
+      register_resources do
+        ActiveAdmin.register(EnumPost) { filter :position }
+      end
+
+      get admin_enum_posts_path, params: { q: { position_eq: "1" } }
+
+      expect(response_html).to have_css("[data-filter='position_eq'] strong", exact_text: "In review")
+    end
+
+    it "does not mistake a predicate's flag for an enum value" do
+      register_resources do
+        ActiveAdmin.register(EnumPost) { filter :position, as: :select, collection: EnumPost.positions }
+      end
+
+      get admin_enum_posts_path, params: { q: { position_not_null: "1" } }
+
+      expect(response_html).to have_css("[data-filter='position_not_null'] strong", exact_text: "1")
+    end
+  end
 end

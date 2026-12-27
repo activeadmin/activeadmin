@@ -3,15 +3,22 @@ module ActiveAdmin
   module Filters
 
     class ActiveFilter
+      # Predicates whose values are values of the attribute. Others can take a
+      # flag instead, e.g. the "1" in `status_null=1` is not a status.
+      VALUE_PREDICATES = %w[eq not_eq in not_in].freeze
+
       attr_reader :resource, :condition, :related_class
 
       # Instantiate a `ActiveFilter`
       #
       # @param resource [ActiveAdmin::Resource] current resource
       # @param condition [Ransack::Nodes::Condition] applied ransack condition
-      def initialize(resource, condition)
+      # @param view_context [ActionView::Base] where to evaluate a filter's collection proc.
+      #   Without it, collection procs are ignored.
+      def initialize(resource, condition, view_context: nil)
         @resource = resource
         @condition = condition
+        @view_context = view_context
         @related_class = find_class if find_class?
       end
 
@@ -19,14 +26,8 @@ module ActiveAdmin
         condition_values = condition.values.map(&:value)
         if related_class
           related_class.where(related_primary_key => condition_values)
-        elsif custom_filter_collection && custom_filter_collection.is_a?(Array) && custom_filter_collection.all?(Array)
-          hash_lookup_by_values(custom_filter_collection.to_h, condition_values)
-        elsif custom_filter_collection && custom_filter_collection.is_a?(Hash)
-          hash_lookup_by_values(custom_filter_collection, condition_values)
-        elsif enum_attribute
-          hash_lookup_by_values(enum_attribute, condition_values)
         else
-          condition_values
+          condition_values.map { |value| value_labels.fetch(value.to_s, value) }
         end
       end
 
@@ -52,6 +53,8 @@ module ActiveAdmin
       end
 
       private
+
+      attr_reader :view_context
 
       def resource_class
         resource.resource_class
@@ -96,9 +99,51 @@ module ActiveAdmin
       end
 
       def filter
-        resource.filters[condition.key.to_sym] ||
-          resource.filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym] ||
-          resource.filters[name.to_sym]
+        filters[condition.key.to_sym] ||
+          filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym] ||
+          filters[name.to_sym]
+      end
+
+      # Building the default filters can query the database, so only do it once.
+      def filters
+        @filters ||= resource.filters
+      end
+
+      # Labels to display in place of the submitted values, keyed by value.
+      def value_labels
+        @value_labels ||= enum_labels.merge(collection_labels)
+      end
+
+      def enum_labels
+        klass = condition_attribute.klass
+        return {} unless value_predicate? && klass.respond_to?(:defined_enums)
+
+        # Rails accepts either the enum's key or its database value.
+        enum = klass.defined_enums.fetch(name.to_s, {})
+        enum.to_h { |key, value| [value.to_s, key.humanize] }.merge(enum.to_h { |key, _| [key, key.humanize] })
+      end
+
+      def collection_labels
+        return {} unless filters.key?(condition.key.to_sym) || value_predicate?
+
+        collection = filter_collection
+        return {} unless collection.is_a?(Array) || collection.is_a?(Hash)
+
+        collection.to_a.to_h do |option|
+          # An option is a value, or a label and value with optional HTML attributes.
+          label, value = Array(option).grep_v(Hash).values_at(0, -1)
+          [value.to_s, label]
+        end
+      end
+
+      def filter_collection
+        return unless filter
+
+        view_context ? view_context.evaluate_filter_collection(filter) : filter[:collection]
+      end
+
+      def value_predicate?
+        VALUE_PREDICATES.include?(condition.predicate.name)
       end
 
       def related_primary_key
@@ -118,22 +163,6 @@ module ActiveAdmin
         condition_attribute.klass.reflect_on_all_associations.
           reject { |r| r.options[:polymorphic] }. #skip polymorphic
           detect { |r| r.foreign_key.to_s == name.to_s }
-      end
-
-      def enum_attribute
-        resource_class.defined_enums[name]
-      end
-
-      def custom_filter_collection
-        resource.filters.dig(name.to_sym, :collection)
-      end
-
-      def hash_lookup_by_values(hash, condition_values)
-        condition_values.map do |value|
-          # value(filter form's search params) will be a string,
-          # so let us transform the lookup object (e.g. for integer backed enums)
-          (hash.transform_values(&:to_s).key(value) || value).to_s.humanize
-        end
       end
     end
   end

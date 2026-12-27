@@ -33,7 +33,7 @@ module ActiveAdmin
         # Override the standard finder to accept a proc
         def collection_from_options
           if options[:collection].is_a?(Proc)
-            template.instance_exec(&options[:collection])
+            template.evaluate_filter_collection(options)
           else
             super
           end
