@@ -163,6 +163,29 @@ form **must** have an empty `data-batch-action-form` attribute.
 
 The `data-batch-action-form` attribute is a hook for a delegated JS event so when you submit the form, it will post and run your batch action block with the supplied form data.
 
+#### Fields with multiple values
+
+For a multiple select or a group of checkboxes, end the field name with `[]`.
+Without it, your block receives only the last selected value.
+
+```erb
+<%= select_tag "tags[]", options_from_collection_for_select(Tag.all, :id, :name), multiple: true %>
+```
+
+The values arrive as an array of strings. The key is the field name, including the `[]`:
+
+```ruby
+inputs["tags[]"] # => ["1", "2"]
+```
+
+If nothing is selected, the key is missing. Some Rails helpers, such as `select` with
+`multiple: true` and `collection_check_boxes`, also submit a hidden blank value, so the
+array always includes an empty string. To handle both cases:
+
+```ruby
+tag_ids = Array(inputs["tags[]"]).compact_blank
+```
+
 ### Translation
 
 By default, the name of the batch action will be used to lookup a label for the
