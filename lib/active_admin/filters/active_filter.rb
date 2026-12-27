@@ -99,9 +99,14 @@ module ActiveAdmin
       end
 
       def filter
+        submitted_filter || filters[name.to_sym]
+      end
+
+      # The filter whose input submits this condition. A filter that only shares
+      # the attribute's name may be for another model or a different set of fields.
+      def submitted_filter
         filters[condition.key.to_sym] ||
-          filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym] ||
-          filters[name.to_sym]
+          filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym]
       end
 
       # Building the default filters can query the database, so only do it once.
@@ -137,9 +142,9 @@ module ActiveAdmin
       end
 
       def filter_collection
-        return unless filter
+        return unless submitted_filter
 
-        view_context ? view_context.evaluate_filter_collection(filter) : filter[:collection]
+        view_context ? view_context.evaluate_filter_collection(submitted_filter) : submitted_filter[:collection]
       end
 
       def value_predicate?

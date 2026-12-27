@@ -256,6 +256,20 @@ RSpec.describe "Index filters", type: :request do
       expect(response_html).to have_css("[data-filter='body_eq'] strong", exact_text: "us")
     end
 
+    it "does not show the collection labels of a filter that only shares the attribute's name" do
+      register_resources do
+        ActiveAdmin.register Post do
+          filter :position, as: :select, collection: { "Needs QA" => 1 }
+          filter :title, as: :select, collection: [["USA", "us"]]
+        end
+      end
+
+      get admin_posts_path, params: { q: { taggings_position_eq: "1", title_or_body_eq: "us" } }
+
+      expect(response_html).to have_css("[data-filter='taggings_position_eq'] strong", exact_text: "1")
+      expect(response_html).to have_css("[data-filter='title_or_body_eq'] strong", exact_text: "us")
+    end
+
     it "shows the humanized enum key when the filter has no collection" do
       register_resources do
         ActiveAdmin.register(EnumPost) { filter :position }
