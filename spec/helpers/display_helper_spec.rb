@@ -148,6 +148,267 @@ RSpec.describe ActiveAdmin::DisplayHelper, type: :helper do
         end
       end
     end
+
+    context "with a model that customizes its display name" do
+      let(:resource) { CustomTagging.create! }
+
+      before { stub_const("CustomTagging", model_class) }
+
+      context "when `to_s` returns nil" do
+        let(:model_class) do
+          Class.new(Tagging) do
+            def to_s
+              nil
+            end
+          end
+        end
+
+        it "should show the model name and ID" do
+          expect(displayed_name).to eq "Custom tagging ##{resource.id}"
+        end
+      end
+
+      context "when `name` returns an object without its own `to_s`" do
+        let(:model_class) do
+          Class.new(Tagging) do
+            def name
+              Object.new
+            end
+          end
+        end
+
+        it "should show the model name and ID" do
+          expect(displayed_name).to eq "Custom tagging ##{resource.id}"
+        end
+      end
+
+      ["#<Tagging>", "#<Tagging:123>", "See #<Tagging:0x01>", "#<Tagging:0x01> copy"].each do |name|
+        context "when `name` only resembles the default `to_s`, such as #{name.inspect}" do
+          let(:model_class) do
+            Class.new(Tagging) do
+              define_method(:name) do
+                name
+              end
+            end
+          end
+
+          it "should show the name" do
+            expect(displayed_name).to eq ERB::Util.html_escape(name)
+          end
+        end
+      end
+    end
+
+    context "with a Draper decorator" do
+      let(:record) { Tagging.create! }
+      let(:resource) { decorator_class.new(record) }
+      let(:decorator_class) do
+        Class.new(Draper::Decorator) do
+          decorates :tagging
+          delegate_all
+        end
+      end
+
+      it "should show the model name and ID" do
+        expect(displayed_name).to eq "Tagging ##{record.id}"
+      end
+
+      it "should translate the model name" do
+        with_translation %i[activerecord models tagging one], "Different" do
+          expect(displayed_name).to eq "Different ##{record.id}"
+        end
+      end
+
+      context "when the model name has multiple words" do
+        let(:record) { BlogTagging.create! }
+        let(:decorator_class) do
+          Class.new(Draper::Decorator) do
+            decorates :blog_tagging
+            delegate_all
+          end
+        end
+
+        before { stub_const("BlogTagging", Class.new(Tagging)) }
+
+        it "should show the same as the undecorated record" do
+          expect(displayed_name).to eq "Blog tagging ##{record.id}"
+          expect(displayed_name).to eq helper.display_name(record)
+        end
+      end
+
+      context "when decorated more than once" do
+        let(:resource) { outer_decorator_class.new(decorator_class.new(record)) }
+        let(:outer_decorator_class) do
+          Class.new(Draper::Decorator) do
+            decorates :tagging
+            delegate_all
+          end
+        end
+
+        it "should show the model name and ID" do
+          expect(displayed_name).to eq "Tagging ##{record.id}"
+        end
+      end
+
+      context "when the model defines `title`" do
+        let(:record) { Post.create!(title: title) }
+        let(:decorator_class) { PostDecorator }
+
+        context "with a value" do
+          let(:title) { "Hello" }
+
+          it "should show the title" do
+            expect(displayed_name).to eq "Hello"
+          end
+        end
+
+        context "with a blank value" do
+          let(:title) { "" }
+
+          it "should show the model name and ID" do
+            expect(displayed_name).to eq "Post ##{record.id}"
+          end
+        end
+      end
+
+      context "when the model defines `to_s`" do
+        let(:record) { model_class.create! }
+        let(:model_class) do
+          Class.new(Tagging) do
+            def to_s
+              "Custom"
+            end
+          end
+        end
+
+        it "should show the result of `to_s`" do
+          expect(displayed_name).to eq "Custom"
+        end
+
+        context "when the decorator is also used for a model that doesn't" do
+          let(:other_record) { Tagging.create! }
+
+          it "should check each record" do
+            names = [other_record, record, other_record].map do |object|
+              helper.display_name(decorator_class.new(object))
+            end
+
+            expect(names).to eq ["Tagging ##{other_record.id}", "Custom", "Tagging ##{other_record.id}"]
+          end
+        end
+      end
+
+      context "when the decorator defines `to_s`" do
+        before do
+          decorator_class.class_eval do
+            def to_s
+              "Decorated"
+            end
+          end
+        end
+
+        it "should show the result of `to_s`" do
+          expect(displayed_name).to eq "Decorated"
+        end
+      end
+
+      context "when the decorator defines `display_name`" do
+        before do
+          decorator_class.class_eval do
+            def display_name
+              "Decorated"
+            end
+          end
+        end
+
+        it "should show the display name" do
+          expect(displayed_name).to eq "Decorated"
+        end
+      end
+
+      context "when the decorator defines `model_name` and `id`" do
+        before do
+          decorator_class.class_eval do
+            def self.model_name
+              ActiveModel::Name.new(self, nil, "Article")
+            end
+
+            def id
+              "T-#{object.id}"
+            end
+          end
+        end
+
+        it "should show the model name and ID from the decorator" do
+          expect(displayed_name).to eq "Article #T-#{record.id}"
+        end
+
+        context "with a blank display name" do
+          before do
+            decorator_class.class_eval do
+              def display_name
+                ""
+              end
+            end
+          end
+
+          it "should show the model name and ID from the decorator" do
+            expect(displayed_name).to eq "Article #T-#{record.id}"
+          end
+        end
+      end
+
+      context "when the model name and ID aren't available" do
+        let(:default_to_s) { ERB::Util.html_escape(record.to_s) }
+
+        context "because the model class can't be inferred" do
+          let(:decorator_class) do
+            Class.new(Draper::Decorator) do
+              delegate_all
+            end
+          end
+
+          before { stub_const("AdminTaggingDecorator", decorator_class) }
+
+          it "should show the result of `to_s`" do
+            expect(displayed_name).to eq default_to_s
+          end
+        end
+
+        context "because class methods are not delegated" do
+          let(:decorator_class) do
+            Class.new(Draper::Decorator) do
+              decorates :tagging
+            end
+          end
+
+          it "should show the result of `to_s`" do
+            expect(displayed_name).to eq default_to_s
+          end
+        end
+
+        context "because the model has a composite primary key" do
+          let(:record) { CompositeTagging.create!(id: [1, 2]) }
+          let(:model_class) do
+            Class.new(Tagging) do
+              self.primary_key = [:id, :position]
+            end
+          end
+          let(:decorator_class) do
+            Class.new(Draper::Decorator) do
+              decorates :composite_tagging
+              delegate_all
+            end
+          end
+
+          before { stub_const("CompositeTagging", model_class) }
+
+          it "should show the result of `to_s`" do
+            expect(displayed_name).to eq default_to_s
+          end
+        end
+      end
+    end
   end
 
   describe "#format_attribute" do

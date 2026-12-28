@@ -33,6 +33,22 @@ ActiveAdmin.register Post do
 end
 ```
 
+Draper infers the model from the decorator's name, so `PostDecorator` decorates
+`Post`. If the names don't match, as with `Admin::PostDecorator`, set the model
+with `decorates`.
+
+```ruby
+# app/decorators/admin/post_decorator.rb
+class Admin::PostDecorator < Draper::Decorator
+  decorates :post
+  delegate_all
+end
+```
+
+Without it, `attributes_table_for` and the default show page raise
+`Draper::UninferrableObjectError`. A record without a display name method, such
+as `name` or `title`, is shown as `#<Post:0x...>` instead of "Post #1".
+
 You can pass any decorator class as an argument to `decorate_with`
 as long as it accepts the record to be decorated as a parameter in
 the initializer, and responds to all the necessary methods.

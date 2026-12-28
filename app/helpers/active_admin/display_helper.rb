@@ -19,12 +19,15 @@ module ActiveAdmin
       "DISPLAY_NAME_FALLBACK"
     end
 
+    # Matches the result of `Kernel#to_s`, e.g. "#<Post:0x000000012a3b4c58>".
+    KERNEL_TO_S_FORMAT = /\A#<.+:0x\h+>\z/
+
     # Attempts to call any known display name methods on the resource.
     # See the setting in `application.rb` for the list of methods and their priority.
     def display_name(resource)
       unless resource.nil?
         result = render_in_context(resource, display_name_method_for(resource))
-        if result.to_s.strip.present?
+        if result.to_s.strip.present? && !replace_default_to_s?(resource, result)
           ERB::Util.html_escape(result)
         else
           ERB::Util.html_escape(render_in_context(resource, DISPLAY_NAME_FALLBACK))
@@ -82,6 +85,14 @@ module ActiveAdmin
           DISPLAY_NAME_FALLBACK
         end
       end
+    end
+
+    # Draper defines a `to_s` on every decorator that delegates to the record, so
+    # a display name can still be the result of `Kernel#to_s`. Only replace it if
+    # the fallback can show the model name and ID. It can't when Draper is unable
+    # to infer the model class, or when the model has a composite primary key.
+    def replace_default_to_s?(resource, name)
+      name.to_s.match?(KERNEL_TO_S_FORMAT) && resource.class.try(:primary_key).is_a?(String)
     end
 
     def association_methods_for(resource)
