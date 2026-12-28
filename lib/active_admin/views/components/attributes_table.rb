@@ -22,9 +22,9 @@ module ActiveAdmin
       end
 
       def row(*args, &block)
+        options = args.extract_options!
         title = args[0]
         data = args[1] || args[0]
-        options = args.extract_options!
         options["data-row"] = title.to_s.parameterize(separator: "_") if title.present?
 
         @table << tr(options) do

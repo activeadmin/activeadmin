@@ -143,6 +143,30 @@ RSpec.describe ActiveAdmin::Views::AttributesTable do
         to eq '<tr class="custom_row" style="custom_style" data-row="wee">'
     end
 
+    it "should allow html options for a row without a block" do
+      table = render_arbre_component(assigns) do
+        attributes_table_for(post) do
+          row :title, class: "custom_row"
+        end
+      end
+      expect(table.find_by_tag("tr").first.to_s.split("\n").first.lstrip).
+        to eq '<tr class="custom_row" data-row="title">'
+      expect(table.find_by_tag("th").first.content).to eq "Title"
+      expect(table.find_by_tag("td").first.content.chomp.strip).to eq "Hello World"
+    end
+
+    it "should allow html options for a row with a label and an attribute" do
+      table = render_arbre_component(assigns) do
+        attributes_table_for(post) do
+          row "Custom", :title, class: "custom_row"
+        end
+      end
+      expect(table.find_by_tag("tr").first.to_s.split("\n").first.lstrip).
+        to eq '<tr class="custom_row" data-row="custom">'
+      expect(table.find_by_tag("th").first.content).to eq "Custom"
+      expect(table.find_by_tag("td").first.content.chomp.strip).to eq "Hello World"
+    end
+
     it "should allow html content inside the attributes table" do
       table = render_arbre_component(assigns) do
         attributes_table_for(post) do
