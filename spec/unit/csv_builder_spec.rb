@@ -236,6 +236,38 @@ RSpec.describe ActiveAdmin::CSVBuilder do
     end
   end
 
+  context "build csv without column names" do
+    let(:dummy_controller) do
+      Class.new do
+        def in_paginated_batches(&block)
+          Post.all.each(&block)
+        end
+
+        def view_context
+          MethodOrProcHelper
+        end
+      end.new
+    end
+    let(:builder) do
+      ActiveAdmin::CSVBuilder.new(column_names: false, byte_order_mark: false) do
+        column(:title)
+      end
+    end
+
+    it "leaves out column names on every build" do
+      Post.create!(title: "Hello")
+      2.times do
+        receiver = []
+        builder.build dummy_controller, receiver
+        expect(receiver).to eq ["Hello\n"]
+      end
+    end
+
+    it "doesn't change its options" do
+      expect { builder.build dummy_controller, [] }.not_to change(builder, :options)
+    end
+  end
+
   context "build csv using specified encoding and encoding_options" do
     let(:dummy_controller) do
       Class.new do

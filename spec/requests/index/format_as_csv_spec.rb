@@ -167,6 +167,15 @@ RSpec.describe "Index as CSV", type: :request do
       expect(download_csv).to eq [["012345", ""]]
     end
 
+    it "leaves out column names on every request, not just the first" do
+      register_post do
+        csv(column_names: false) { column :title }
+      end
+      Post.create!(title: "Hello World")
+
+      2.times { expect(download_csv).to eq [["Hello World"]] }
+    end
+
     it "uses a decorator's methods" do
       register_post do
         decorate_with PostDecorator
@@ -219,6 +228,15 @@ RSpec.describe "Index as CSV", type: :request do
       end
 
       expect(download_csv(col_sep: ";")).to eq [["Title", "Body"], ["012345", nil]]
+    end
+
+    it "applies `column_names: false` on every request" do
+      set_application_setting(:csv_options, { column_names: false })
+      register_post do
+        csv { column :title }
+      end
+
+      2.times { expect(download_csv).to eq [["012345"]] }
     end
 
     it "applies force_quotes" do
