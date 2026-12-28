@@ -30,6 +30,9 @@ ActiveAdmin.autoload :Comment, "active_admin/orm/active_record/comments/comment"
 # Walk through all the loaded namespaces after they're loaded
 ActiveAdmin.after_load do |app|
   app.namespaces.each do |namespace|
+    # A resource can enable comments even when its namespace disables them
+    next unless namespace.comments || namespace.resources.grep(ActiveAdmin::Resource).any?(&:comments?)
+
     namespace.register ActiveAdmin::Comment, as: namespace.comments_registration_name do
       actions :index, :show, :create, :destroy
 

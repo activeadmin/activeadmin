@@ -155,6 +155,17 @@ ActiveAdmin.register Post do
 end
 ```
 
+Disabling comments for the application or a namespace also removes the comments
+routes. You can still enable comments for a given resource, which adds the
+routes back to its namespace. The routes are decided when Active Admin loads, so
+register such a resource in your `load_paths`, not in an `after_load` hook:
+
+```ruby
+ActiveAdmin.register Post do
+  config.comments = true
+end
+```
+
 You can change the name under which comments are registered:
 
 ```ruby

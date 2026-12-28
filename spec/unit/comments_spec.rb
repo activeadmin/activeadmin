@@ -210,4 +210,40 @@ RSpec.describe "Comments" do
       expect(resource.comments?).to eq false
     end
   end
+
+  describe "ActiveAdmin::Comment registration" do
+    let(:comment_resource) { ActiveAdmin.application.namespace(:admin).resource_for(ActiveAdmin::Comment) }
+    let(:comment_routes) do
+      Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/comments" }
+    end
+
+    it "registers comments when the namespace allows them" do
+      register_resources { ActiveAdmin.register Post }
+
+      expect(comment_resource).to be_present
+      expect(comment_routes).to be_present
+    end
+
+    it "does not register comments when the namespace and its resources don't allow them" do
+      register_resources do
+        set_namespace_setting(:admin, :comments, false)
+        ActiveAdmin.register Post
+        ActiveAdmin.register_page "Status"
+      end
+
+      expect(comment_resource).to be_nil
+      expect(comment_routes).to be_empty
+    end
+
+    it "registers comments without a menu item when only a resource allows them" do
+      register_resources do
+        set_namespace_setting(:admin, :comments, false)
+        ActiveAdmin.register(Post) { config.comments = true }
+      end
+
+      expect(comment_resource).to be_present
+      expect(comment_resource).not_to be_include_in_menu
+      expect(comment_routes).to be_present
+    end
+  end
 end
