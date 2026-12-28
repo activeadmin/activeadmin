@@ -151,6 +151,7 @@ RSpec.describe ActiveAdmin::Views::AttributesTable do
       end
       expect(table.find_by_tag("tr").first.to_s.split("\n").first.lstrip).
         to eq '<tr class="custom_row" data-row="title">'
+      expect(table.find_by_tag("th").first.content).to eq "Title"
       expect(table.find_by_tag("td").first.content.chomp.strip).to eq "Hello World"
     end
 
