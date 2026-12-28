@@ -37,7 +37,12 @@ config.csv_options = { col_sep: ';' }
 
 # Force the use of quotes
 config.csv_options = { force_quotes: true }
+
+# Leave out the header row
+config.csv_options = { column_names: false }
 ```
+
+The header row is included by default. Set `column_names: false` to leave it out.
 
 You can customize the filename by overriding `csv_filename` in the controller block.
 
