@@ -230,6 +230,15 @@ RSpec.describe "Index as CSV", type: :request do
       expect(download_csv(col_sep: ";")).to eq [["Title", "Body"], ["012345", nil]]
     end
 
+    it "applies `column_names: false` on every request" do
+      set_application_setting(:csv_options, { column_names: false })
+      register_post do
+        csv { column :title }
+      end
+
+      2.times { expect(download_csv).to eq [["012345"]] }
+    end
+
     it "applies force_quotes" do
       set_application_setting(:csv_options, { col_sep: ",", force_quotes: true })
       register_post do

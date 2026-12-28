@@ -262,6 +262,10 @@ RSpec.describe ActiveAdmin::CSVBuilder do
         expect(receiver).to eq ["Hello\n"]
       end
     end
+
+    it "doesn't change its options" do
+      expect { builder.build dummy_controller, [] }.not_to change(builder, :options)
+    end
   end
 
   context "build csv using specified encoding and encoding_options" do
