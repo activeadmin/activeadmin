@@ -357,7 +357,23 @@ module ActiveAdmin
       end
 
       def paginated_collection(page_no = 1)
-        paginate(collection, page_no, batch_size)
+        with_unique_order paginate(collection, page_no, batch_size)
+      end
+
+      # Records with equal sort values have no fixed order, so without a unique
+      # last sort column a batch may repeat some of them and skip others.
+      def with_unique_order(chain)
+        return chain unless chain.is_a?(ActiveRecord::Relation) && chain.klass.primary_key
+        # Sorting by the primary key can be an SQL error in these queries.
+        return chain if chain.group_values.any? || chain.select_values.any? || chain.from_clause.value
+
+        sort = active_admin_config.order_clause.new(active_admin_config, params[:order])
+        # SQL Server rejects a column that is listed twice.
+        columns = Array(chain.klass.primary_key) - [sort.field]
+        return chain if columns.empty?
+
+        # In the direction of the sort column, so an index on it can still be used.
+        chain.order(columns.index_with(sort.order || "asc"))
       end
 
       def paginate(chain, page, per_page)

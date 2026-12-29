@@ -197,6 +197,35 @@ RSpec.describe "Index as CSV", type: :request do
     end
   end
 
+  describe "records with equal sort values" do
+    let!(:ids) { Array.new(5) { Post.create!(title: "Same").id.to_s } }
+
+    def register_post_with_small_batches(&block)
+      register_post do
+        controller do
+          def batch_size
+            2
+          end
+        end
+        csv { column :id }
+        instance_exec(&block) if block
+      end
+    end
+
+    it "lists each of them once, by id in the direction of the sort" do
+      register_post_with_small_batches
+
+      expect(download_csv(path: admin_posts_path(format: :csv, order: "title_desc")).drop(1).flatten).to eq ids.reverse
+      expect(download_csv(path: admin_posts_path(format: :csv, order: "title_asc")).drop(1).flatten).to eq ids
+    end
+
+    it "does the same for decorated records" do
+      register_post_with_small_batches { decorate_with PostDecorator }
+
+      expect(download_csv(path: admin_posts_path(format: :csv, order: "title_desc")).drop(1).flatten).to eq ids.reverse
+    end
+  end
+
   describe "application-wide csv_options" do
     before { Post.create!(title: "012345") }
 
