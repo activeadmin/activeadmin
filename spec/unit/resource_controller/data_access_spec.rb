@@ -334,10 +334,21 @@ RSpec.describe ActiveAdmin::ResourceController::DataAccess do
         expect(batch_order(model.order(:store_id))).to eq '"companies_stores"."store_id" ASC'
       end
 
-      it "leaves grouped, custom select and custom from queries alone" do
+      it "ends with the primary key in a custom select" do
+        [
+          Post.select("posts.*, 1 AS foo"),
+          Post.select("posts.*, (SELECT COUNT(DISTINCT tag_id) FROM taggings WHERE post_id = posts.id) AS tags_count")
+        ].each do |collection|
+          expect(batch_order(collection.order(:title))).to eq '"posts"."title" ASC, "posts"."id" DESC'
+        end
+      end
+
+      it "leaves grouped, distinct custom select and custom from queries alone" do
         [
           Post.group(:title).select(:title),
           Post.select(:title).distinct,
+          Post.select("DISTINCT title"),
+          Post.select("distinct on (title) posts.*"),
           Post.from("(SELECT title FROM posts) posts")
         ].each do |collection|
           expect(batch_order(collection.order("title"))).to eq "title"

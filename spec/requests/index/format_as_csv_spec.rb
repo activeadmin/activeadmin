@@ -224,6 +224,18 @@ RSpec.describe "Index as CSV", type: :request do
 
       expect(download_csv(path: admin_posts_path(format: :csv, order: "title_desc")).drop(1).flatten).to eq ids.reverse
     end
+
+    it "does the same when sorted by a column of a custom select" do
+      register_post_with_small_batches do
+        controller do
+          def scoped_collection
+            super.select("posts.*, LENGTH(posts.title) AS title_length")
+          end
+        end
+      end
+
+      expect(download_csv(path: admin_posts_path(format: :csv, order: "title_length_desc")).drop(1).flatten).to eq ids.reverse
+    end
   end
 
   describe "application-wide csv_options" do
