@@ -56,6 +56,32 @@ ActiveAdmin.register User do
 end
 ```
 
+## Sorting
+
+CSV exports are sorted like the index page, then by the primary key. Records are
+exported in batches, so without the primary key, records that share a value in the
+sorted column could be repeated or skipped.
+
+Active Admin doesn't add the primary key when the collection uses `group`, a custom
+`from`, or a custom `select` with `DISTINCT`, because the database may reject the
+query. If you sort one of these collections by a column where records can share a
+value, use `order_by` to add a unique column. This example sorts posts by their
+number of comments, then by id:
+
+```ruby
+ActiveAdmin.register Post do
+  order_by(:comments_count) do |order_clause|
+    "#{order_clause.to_sql}, posts.id #{order_clause.order}"
+  end
+
+  controller do
+    def scoped_collection
+      super.left_joins(:comments).group(:id).select("posts.*, COUNT(comments.id) AS comments_count")
+    end
+  end
+end
+```
+
 ## Streaming
 
 By default Active Admin streams the CSV response to your browser as it's generated.
