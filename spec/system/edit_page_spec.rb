@@ -116,7 +116,7 @@ RSpec.describe "Edit page", type: :system do
       ActiveAdmin.register Post do
         permit_params :category, :author, :title, :body, :published_date, :starred
 
-        form html: {} do |f|
+        form html: { class: "custom-post-form" } do |f|
           f.inputs "Your Post" do
             f.input :title
             f.input :body
@@ -134,6 +134,8 @@ RSpec.describe "Edit page", type: :system do
     within("nav[aria-label=breadcrumb]") { click_link "Posts", exact: true }
     click_link "Edit", exact: true
 
+    # The id would be "new_post" if options set by the new page carried over to this one.
+    expect(page).to have_css("form#edit_post.custom-post-form")
     expect(page).to have_css("fieldset legend", exact_text: "Your Post")
     expect(page).to have_css("fieldset legend", exact_text: "Publishing")
     expect(page).to have_field("Title", with: "Hello World")
