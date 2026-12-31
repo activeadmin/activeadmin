@@ -36,6 +36,10 @@ RSpec.describe "Create another", type: :system do
     expect(page).to have_text("Post was successfully created.")
     expect(page).to have_attributes_table_text("Title", "Another Hello World")
     expect(page).to have_attributes_table_text("Body", "This is the another body")
+    expect(Post.order(:id).pluck(:title, :body)).to eq [
+      ["Hello World", "This is the body"],
+      ["Another Hello World", "This is the another body"]
+    ]
   end
 
   context "when a submitted company name is invalid" do
