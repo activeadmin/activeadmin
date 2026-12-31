@@ -171,6 +171,7 @@ RSpec.describe "Index as table", type: :request do
       expect(response_html).to have_member_link("Edit")
       expect(response_html).to have_no_css(".data-table-resource-actions > a", exact_text: "Delete")
       expect(response_html).to have_member_link("Custom Action")
+      expect(response_html).to have_css(".data-table-resource-actions > a:last-child", exact_text: "Custom Action")
     end
 
     it "shows only custom items with defaults: false" do
