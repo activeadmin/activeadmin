@@ -185,6 +185,8 @@ RSpec.describe "Index scopes", type: :request do
     expect(response_html).to have_scope("Tomorrow", selected: true)
     expect(response_html).to have_scope("Today", selected: false)
     expect(response_html).to have_active_search_for("Tomorrow")
+    expect(response_html).to have_text("No Posts found")
+    expect(response_html).to have_table_rows(0)
   end
 
   it "groups scopes" do
