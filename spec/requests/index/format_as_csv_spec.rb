@@ -41,6 +41,7 @@ RSpec.describe "Index as CSV", type: :request do
         default_header,
         [/\A\d+\z/, "Hello World", nil, nil, nil, nil, nil, timestamp, timestamp]
       ]
+      expect(controller.response_body).to be_an(Enumerator) # streamed
     end
 
     it "is the same with streaming disabled" do
@@ -51,6 +52,7 @@ RSpec.describe "Index as CSV", type: :request do
         default_header,
         [/\A\d+\z/, "Hello World", nil, nil, nil, nil, nil, timestamp, timestamp]
       ]
+      expect(controller.response_body).to be_an(Array) # built before responding
     end
 
     it "is named after a resource's alias" do
