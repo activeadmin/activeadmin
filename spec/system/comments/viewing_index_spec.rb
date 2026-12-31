@@ -21,7 +21,7 @@ RSpec.describe "Comments index", type: :system do
     expect(page).to have_table_header("Author")
     expect(page).to have_text("Hello from Comment")
     expect(page).to have_no_text("From another namespace")
-    expect(page).to have_link("Hello World", exact: true)
+    expect(page).to have_link("Hello World", href: admin_post_path(post), exact: true)
     expect(page).to have_text("admin@example.com")
     expect(page).to have_no_css("[data-test-action-items] a", exact_text: "New Comment")
   end

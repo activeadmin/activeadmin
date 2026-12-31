@@ -244,7 +244,7 @@ RSpec.describe "Index filters", type: :system do
       click_button "Filter"
 
       expect(page).to have_text("Active Search")
-      expect(page).to have_css(".active-filters [data-filter] strong a", exact_text: category.name)
+      expect(page).to have_css(".active-filters [data-filter] strong a[href='#{admin_category_path(category)}']", exact_text: category.name)
     end
   end
 
