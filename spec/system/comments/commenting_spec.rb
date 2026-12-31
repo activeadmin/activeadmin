@@ -338,6 +338,9 @@ RSpec.describe "Comments", type: :system do
     visit admin_post_path(post)
     fill_in "comment_body", with: "Hello from Comment"
     click_button "Add Comment"
+
+    expect(page).to have_text("Comment was successfully created")
+
     visit admin_comments_path
     click_link "View", exact: true
     accept_confirm { click_link "Delete Comment", exact: true }
