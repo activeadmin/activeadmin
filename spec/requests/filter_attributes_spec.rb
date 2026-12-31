@@ -49,6 +49,19 @@ RSpec.describe "Filter attributes", type: :request do
     expect(response.body).to include("Age")
   end
 
+  # TODO: JSON isn't filtered. /admin/users.json includes encrypted_password.
+  # it "default JSON" do
+  #   get response_html.find_link("JSON", exact: true)[:href]
+
+  #   expect(response).to have_http_status(:ok)
+  #   expect(response.media_type).to eq("application/json")
+  #   expect(response.parsed_body.first).to include("age")
+
+  #   pending "JSON exports ignore filter_attributes"
+  #   expect(response.body).not_to match(/encrypted|top-secret/i)
+  # end
+
+  # Rails has no XML serializer for models, so the export has no attributes at all.
   it "default XML" do
     get response_html.find_link("XML", exact: true)[:href]
 
