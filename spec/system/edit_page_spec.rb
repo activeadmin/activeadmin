@@ -68,8 +68,6 @@ RSpec.describe "Edit page", type: :system do
     expect(page).to have_select("Author", selected: "John Doe")
 
     fill_in "Title", with: "Hello World from update"
-    expect(page).to have_no_field("Create another")
-
     click_button "Update Post"
 
     expect(page).to have_text("Post was successfully updated.")

@@ -28,4 +28,17 @@ RSpec.describe "Create another", type: :request do
 
     expect(response_html).to have_no_css(".input-create-another")
   end
+
+  it "isn't offered when editing a record" do
+    register_resources do
+      ActiveAdmin.register Post do
+        config.create_another = true
+      end
+    end
+
+    get edit_admin_post_path(Post.create!(title: "Hello World"))
+
+    expect(response_html).to have_page_title("Edit Post")
+    expect(response_html).to have_no_css(".input-create-another")
+  end
 end
