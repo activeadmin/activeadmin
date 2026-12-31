@@ -137,10 +137,11 @@ RSpec.describe "Registering pages", type: :request do
 
   it "registers a page with paginated index table for a collection Array" do
     User.create!(first_name: "John", last_name: "Doe", username: "johndoe")
+    User.create!(first_name: "Jane", last_name: "Roe", username: "janeroe")
     register_resources do
       ActiveAdmin.register_page "Special users" do
         content do
-          collection = Kaminari.paginate_array(User.all).page(params.fetch(:page, 1))
+          collection = Kaminari.paginate_array(User.order(:id)).page(params.fetch(:page, 1)).per(1)
 
           table_for(collection) do
             column :first_name
@@ -156,7 +157,13 @@ RSpec.describe "Registering pages", type: :request do
     get response_html.find_link("Special users", exact: true)[:href]
 
     expect(response_html).to have_page_title("Special users")
-    expect(response_html).to have_table_rows(1)
+    expect(table_rows(response_html, ".data-table")).to eq [["First Name", "Last Name"], ["John", "Doe"]]
+    expect(response_html).to have_css(".pagination-information", exact_text: "Showing 1-1 of 2")
+
+    get response_html.find("[data-test-pagination] a", exact_text: "2")[:href]
+
+    expect(table_rows(response_html, ".data-table")).to eq [["First Name", "Last Name"], ["Jane", "Roe"]]
+    expect(response_html).to have_css(".pagination-information", exact_text: "Showing 2-2 of 2")
   end
 
   it "shows parent information from a belongs_to page" do
