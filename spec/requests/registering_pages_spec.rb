@@ -188,14 +188,14 @@ RSpec.describe "Registering pages", type: :request do
     register_resources do
       ActiveAdmin.register Post
       ActiveAdmin.register_page "Last Posts" do
-       content do
-         table_for Post.last(2), sortable: true do
-           column :id
-           column :title
-           column :author
-         end
-       end
-     end
+        content do
+          table_for Post.last(2), sortable: true do
+            column :id
+            column :title
+            column :author
+          end
+        end
+      end
     end
     author = User.find_or_create_by!(first_name: "Jane", last_name: "Doe") { |user| user.username = "janedoe" }
     Post.create!(title: "Hello World", author: author, starred: nil)
