@@ -25,7 +25,7 @@ RSpec.describe "Create another", type: :system do
     click_button "Create Post"
 
     expect(page).to have_text("Post was successfully created.")
-    expect(page).to have_text("New Post")
+    expect(page).to have_page_title("New Post")
     expect(page).to have_checked_field("Create another")
 
     fill_in "Title", with: "Another Hello World"
