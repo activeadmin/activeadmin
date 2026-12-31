@@ -32,6 +32,7 @@ RSpec.describe "Comments", type: :system do
     expect(page).to have_text("Comments (1)")
     expect(page).to have_text("Hello from Comment")
     expect(page).to have_css("[data-test-comment-container]", text: "admin@example.com")
+    expect(page).to have_css("[data-test-comment-container]", text: I18n.l(ActiveAdmin::Comment.last.created_at, format: :long))
   end
 
   it "uses root routes for comments on a resource registered without a namespace" do
