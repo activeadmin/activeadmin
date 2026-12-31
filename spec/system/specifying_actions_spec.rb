@@ -79,7 +79,6 @@ RSpec.describe "Specifying actions", type: :system do
         end
       end
     end
-    login_as_admin
     Post.create!(title: "Hello World", starred: nil)
     visit admin_posts_path
     click_link "View", exact: true
