@@ -19,5 +19,6 @@ RSpec.describe "First boot", type: :system do
     click_button "Sign In"
 
     expect(page).to have_current_path(admin_root_path)
+    expect(page).to have_page_title("Dashboard")
   end
 end

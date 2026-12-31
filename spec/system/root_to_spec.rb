@@ -11,6 +11,7 @@ RSpec.describe "Root to", type: :system do
     click_button "Sign In"
 
     expect(page).to have_current_path(admin_root_path)
+    expect(page).to have_page_title("Dashboard")
   end
 
   it "sets the root to \"stores#index\"" do
