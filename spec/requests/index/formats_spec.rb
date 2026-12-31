@@ -99,6 +99,8 @@ RSpec.describe "Index download formats", type: :request do
       get admin_posts_path(format: :json)
 
       expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("application/json")
+      expect(response.parsed_body.pluck("title")).to eq ["Hello World"]
     end
   end
 end
