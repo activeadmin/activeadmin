@@ -87,15 +87,18 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_post_path(post)
 
+    expect(response_html).to have_page_title("Hello World")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get edit_admin_post_path(post)
 
+    expect(response_html).to have_page_title("Edit Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_posts_path
     get new_admin_post_path
 
+    expect(response_html).to have_page_title("New Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
@@ -110,6 +113,7 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_posts_path
 
+    expect(response_html).to have_page_title("Posts")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_post_path(post)
@@ -137,19 +141,23 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_posts_path
 
+    expect(response_html).to have_page_title("Posts")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_post_path(post)
 
+    expect(response_html).to have_page_title("Hello World")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get edit_admin_post_path(post)
 
+    expect(response_html).to have_page_title("Edit Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_posts_path
     get new_admin_post_path
 
+    expect(response_html).to have_page_title("New Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
@@ -171,19 +179,23 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_posts_path
 
+    expect(response_html).to have_page_title("Posts")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_post_path(post)
 
+    expect(response_html).to have_page_title("Hello World")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get edit_admin_post_path(post)
 
+    expect(response_html).to have_page_title("Edit Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_posts_path
     get new_admin_post_path
 
+    expect(response_html).to have_page_title("New Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
@@ -198,6 +210,7 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_post_path(post)
 
+    expect(response_html).to have_page_title("Hello World")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
@@ -226,6 +239,7 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get admin_posts_path
 
+    expect(response_html).to have_page_title("Posts")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_post_path(post)
@@ -234,11 +248,13 @@ RSpec.describe "Sidebar sections", type: :request do
 
     get edit_admin_post_path(post)
 
+    expect(response_html).to have_page_title("Edit Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
 
     get admin_posts_path
     get new_admin_post_path
 
+    expect(response_html).to have_page_title("New Post")
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 

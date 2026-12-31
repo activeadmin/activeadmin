@@ -15,6 +15,7 @@ RSpec.describe "Action items", type: :request do
 
     get admin_post_path(post)
 
+    expect(response_html).to have_css("[data-test-action-items] a", exact_text: "Edit Post")
     expect(response_html).to have_no_css("[data-test-action-items] a", text: "Embiggen")
   end
 

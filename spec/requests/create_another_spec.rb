@@ -26,6 +26,7 @@ RSpec.describe "Create another", type: :request do
 
     get new_admin_post_path
 
+    expect(response_html).to have_page_title("New Post")
     expect(response_html).to have_no_css(".input-create-another")
   end
 

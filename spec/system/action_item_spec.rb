@@ -15,13 +15,16 @@ RSpec.describe "Action items", type: :system do
     expect(page).to have_no_css(".data-table-resource-actions > a", text: "Embiggen")
 
     click_on "View"
+    expect(page).to have_page_title("Hello World")
     expect(page).to send(matcher, "[data-test-action-items] > a", text: "Embiggen")
 
     click_on "Edit Post"
+    expect(page).to have_page_title("Edit Post")
     expect(page).to send(matcher, "[data-test-action-items] > a", text: "Embiggen")
 
     visit admin_posts_path
     click_on "New Post"
+    expect(page).to have_page_title("New Post")
     expect(page).to send(matcher, "[data-test-action-items] > a", text: "Embiggen")
   end
 
