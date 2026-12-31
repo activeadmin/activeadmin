@@ -16,13 +16,16 @@ RSpec.describe "Edit page", type: :system do
         ActiveAdmin.register Post do
           permit_params :category, :author, :title, :body, :published_date, :starred
 
-          form partial: "form"
+          form partial: "custom_form"
         end
       end
     end
 
     before do
-      write_view "admin/posts/_form.html.erb", <<~ERB
+      # Not named "form": Active Admin's edit page renders its own "form" partial, so
+      # admin/posts/_form would replace that one even if the option did nothing.
+      write_view "admin/posts/_custom_form.html.erb", <<~ERB
+        <h3>Custom form</h3>
         <% url = @post.new_record? ? admin_posts_path : admin_post_path(@post) %>
         <%= active_admin_form_for @post, url: url do |f|
               f.inputs :title, :body
@@ -35,6 +38,7 @@ RSpec.describe "Edit page", type: :system do
       visit admin_posts_path
       click_on "Edit"
 
+      expect(page).to have_css("h3", exact_text: "Custom form")
       expect(page).to have_field("Title", with: "Hello World")
       expect(page).to have_field("Body", with: "")
 
