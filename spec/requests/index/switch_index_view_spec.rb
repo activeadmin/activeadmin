@@ -58,10 +58,12 @@ RSpec.describe "Switching index views", type: :request do
     expect(response_html).to have_css(".index-as-table", text: "Hello World from Table")
     expect(response_html).to have_link("Table", exact: true)
     expect(response_html).to have_link("Custom", exact: true)
+    expect(response_html.all(".index-button-selected").map(&:text)).to eq ["Table"]
 
     get response_html.find_link("Custom", exact: true)[:href]
 
     expect(response_html).to have_css(".custom-index-view", text: "Hello World from Table")
+    expect(response_html.all(".index-button-selected").map(&:text)).to eq ["Custom"]
   end
 
   it "hides the view switcher when no records match the filter" do
