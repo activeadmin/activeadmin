@@ -319,24 +319,32 @@ RSpec.describe "Index filters", type: :system do
     let!(:constellations) { Post.create!(title: "Constellations", category: astronomy) }
     let!(:compass) { Post.create!(title: "Compass and Sextant", category: navigation) }
 
-    def register_association_filters(maximum:, predicate: "_start")
+    def register_association_filters(maximum:, predicate: nil)
       set_namespace_setting(:admin, :maximum_association_filter_arity, maximum)
-      set_namespace_setting(:admin, :filter_method_for_large_association, predicate)
+      set_namespace_setting(:admin, :filter_method_for_large_association, predicate) if predicate
       register_resources do
         ActiveAdmin.register Category
         ActiveAdmin.register Post
       end
     end
 
-    it "switches filter types at the limit and supports a custom search predicate" do
+    it "offers a select when the association is at the limit" do
       register_association_filters(maximum: 3)
+
       visit admin_posts_path
 
-      expect(page).to have_select("Category")
-      expect(page).to have_no_field("Category name start")
+      expect(page).to have_select("Category", options: ["Any", "Astrology", "Astronomy", "Navigation"])
+      expect(page).to have_no_field("Category name")
+    end
 
+    it "searches by the start of the name when the association is over the limit" do
       register_association_filters(maximum: 2)
+
       visit admin_posts_path
+
+      expect(page).to have_field("Category name start")
+      expect(page).to have_no_select("Category")
+
       fill_in "Category name start", with: "Astro"
       click_button "Filter"
 
@@ -344,9 +352,13 @@ RSpec.describe "Index filters", type: :system do
       expect(page).to have_text(star_signs.title)
       expect(page).to have_text(constellations.title)
       expect(page).to have_no_text(compass.title)
+    end
 
+    it "searches with a custom predicate when the association is over the limit" do
       register_association_filters(maximum: 2, predicate: "_cont")
+
       visit admin_posts_path
+
       fill_in "Category name cont", with: "stro"
       click_button "Filter"
 
@@ -354,9 +366,16 @@ RSpec.describe "Index filters", type: :system do
       expect(page).to have_text(star_signs.title)
       expect(page).to have_text(constellations.title)
       expect(page).to have_no_text(compass.title)
+    end
 
+    it "offers a select when there's no limit, even with a custom predicate" do
       register_association_filters(maximum: :unlimited, predicate: "_cont")
+
       visit admin_posts_path
+
+      expect(page).to have_select("Category")
+      expect(page).to have_no_field("Category name")
+
       select astronomy.name, from: "Category"
       click_button "Filter"
 
@@ -364,12 +383,6 @@ RSpec.describe "Index filters", type: :system do
       expect(page).to have_text(constellations.title)
       expect(page).to have_no_text(star_signs.title)
       expect(page).to have_no_text(compass.title)
-
-      register_association_filters(maximum: :unlimited)
-      visit admin_posts_path
-
-      expect(page).to have_select("Category")
-      expect(page).to have_no_field("Category name start")
     end
   end
 
