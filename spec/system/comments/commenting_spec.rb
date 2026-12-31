@@ -172,7 +172,8 @@ RSpec.describe "Comments", type: :system do
 
     visit admin_comments_path
 
-    expect(page).to have_css("[data-test-page-content]", text: "User")
+    # Comments are stored under the base class, not the record's own class (Publisher).
+    expect(page).to have_css("td[data-column=resource_type]", exact_text: "User")
     expect(page).to have_text("Hello World")
   end
 
