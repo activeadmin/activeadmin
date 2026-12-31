@@ -7,7 +7,7 @@ RSpec.describe "Index pagination", type: :request do
   end
 
   def have_page_link(text)
-    have_css("[data-test-pagination] a", exact_text: text, count: 1)
+    have_css("[data-test-pagination] a", exact_text: text, normalize_ws: true, count: 1)
   end
 
   it "shows all records without pagination when they fit on one page" do
@@ -28,6 +28,12 @@ RSpec.describe "Index pagination", type: :request do
 
     expect(response_html).to have_page_link("1")
     expect(response_html).to have_page_link("2")
+    expect(response_html).to have_page_link("Next")
+
+    get response_html.find("[data-test-pagination] a", exact_text: "2")[:href]
+
+    expect(response_html).to have_text("Showing 31-31 of 31")
+    expect(response_html).to have_page_link("Previous")
   end
 
   it "uses a custom per_page" do
