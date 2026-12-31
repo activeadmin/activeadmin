@@ -130,7 +130,7 @@ RSpec.describe "Sidebar sections", type: :request do
     expect(response_html).to have_text("Need help? Email us at help@example.com")
   end
 
-  it "renders a sidebar for only one action with if clause that returns false" do
+  it "does not render a sidebar with if clause that returns false" do
     register_resources do
       ActiveAdmin.register Post do
         sidebar :help, only: :index, if: proc { current_active_admin_user.nil? } do
@@ -161,7 +161,7 @@ RSpec.describe "Sidebar sections", type: :request do
     expect(response_html).to have_no_text("Need help? Email us at help@example.com")
   end
 
-  it "renders a sidebar for only one action with if clause with method symbol" do
+  it "does not render a sidebar with if clause naming a helper method that returns false" do
     register_resources do
       stub_const(
         "SidebarHelper", Module.new do
