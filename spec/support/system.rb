@@ -10,7 +10,8 @@ RSpec.configure do |config|
   end
 
   config.before(type: :system, js: true) do
-    driven_by :cuprite, options: { process_timeout: 30, timeout: 30, protocol_timeout: 30 }
+    # By default Cuprite accepts a dialog the spec didn't expect and only prints a warning.
+    driven_by :cuprite, options: { process_timeout: 30, timeout: 30, protocol_timeout: 30, raise_on_unhandled_modal: true }
   end
 
   config.after(type: :system) do |example|
