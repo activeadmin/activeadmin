@@ -85,7 +85,8 @@ RSpec.describe "Comments", type: :system do
     visit new_namespace_posts_path
     click_link "View", exact: true
 
-    expect(page).to have_text("Comments")
+    expect(page).to have_text("Comments (0)")
+    expect(page).to have_button("Add Comment")
   end
 
   it "creates a comment in one namespace does not create it in another" do
