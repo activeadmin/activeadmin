@@ -200,7 +200,9 @@ RSpec.describe "Comments", type: :system do
     fill_in "comment_body", with: "Bar"
     click_button "Add Comment"
 
+    expect(page).to have_text("Comment was successfully created")
     expect(page).to have_current_path(%r{\A/admin/foos/\d+\z})
+    expect(page).to have_text("Bar")
   end
 
   it "paginates comments" do
