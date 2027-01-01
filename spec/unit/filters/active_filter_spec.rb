@@ -46,6 +46,71 @@ RSpec.describe ActiveAdmin::Filters::ActiveFilter do
     end
   end
 
+  describe "values of an enum attribute" do
+    let(:resource_klass) do
+      stub_const(
+        "EnumPost",
+        Class.new(Post) do
+          enum :position, { draft: 0, in_review: 1, published: 2 }
+        end
+      )
+    end
+    let(:resource) { namespace.register(resource_klass) }
+
+    def values_for(query)
+      described_class.new(resource, resource_klass.ransack(query).conditions.first).values
+    end
+
+    it "should be humanized keys, whether searched by database value or key" do
+      expect(values_for(position_eq: "1")).to eq ["In review"]
+      expect(values_for(position_not_eq: 1)).to eq ["In review"]
+      expect(values_for(position_in: ["draft", "2"])).to eq ["Draft", "Published"]
+    end
+
+    it "should be unchanged when the enum does not define them" do
+      expect(values_for(position_eq: "99")).to eq ["99"]
+    end
+
+    it "should be unchanged when the predicate does not compare for equality" do
+      expect(values_for(position_gt: "1")).to eq ["1"]
+      expect(values_for(position_null: "1")).to eq ["1"]
+    end
+
+    it "should be unchanged when the condition has multiple fields" do
+      expect(values_for(position_or_title_eq: "1")).to eq ["1"]
+      expect(values_for(title_or_position_eq: "1")).to eq ["1"]
+    end
+
+    it "should prefer labels from the filter's collection" do
+      resource.add_filter(:position, as: :select, collection: { "Needs QA" => 1 })
+
+      expect(values_for(position_eq: "1")).to eq ["Needs QA"]
+      expect(values_for(position_eq: "2")).to eq ["Published"]
+    end
+
+    it "should be keys as given when the filter's collection is the enum mapping" do
+      resource.add_filter(:position, as: :select, collection: resource_klass.positions)
+
+      expect(values_for(position_eq: "1")).to eq ["in_review"]
+    end
+
+    it "should be unchanged when the filter's collection lists them without labels" do
+      resource.add_filter(:position, as: :select, collection: resource_klass.positions.keys)
+
+      expect(values_for(position_eq: "in_review")).to eq ["in_review"]
+    end
+
+    it "should ignore a collection proc without a view context" do
+      resource.add_filter(:position, as: :select, collection: -> { raise "evaluated" })
+
+      expect(values_for(position_eq: "1")).to eq ["In review"]
+    end
+
+    it "should not use an enum of the resource for an association's attribute" do
+      expect(values_for(taggings_position_eq: "1")).to eq ["1"]
+    end
+  end
+
   it "should pick predicate name translation" do
     expect(subject.predicate_name).to eq(I18n.t("ransack.predicates.eq"))
   end

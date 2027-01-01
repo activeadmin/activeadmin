@@ -123,6 +123,17 @@ the collection as a proc to be called at render time.
 filter :author, as: :check_boxes, collection: proc { Author.all }
 ```
 
+To filter by an enum, pass its mapping as the collection, or an array of labels
+and values to customize the text.
+
+```ruby
+filter :status, as: :select, collection: -> { Post.statuses }
+filter :status, as: :select, collection: [["Needs review", 0], ["Live", 1]]
+```
+
+The current filters show the same labels. Without a collection, an enum value is
+shown as its humanized key.
+
 To override options for string or numeric filter pass `filters` option.
 
 ```ruby

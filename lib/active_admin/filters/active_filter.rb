@@ -3,15 +3,22 @@ module ActiveAdmin
   module Filters
 
     class ActiveFilter
+      # Predicates whose values are values of the attribute. Others can take a
+      # flag instead, e.g. the "1" in `status_null=1` is not a status.
+      VALUE_PREDICATES = %w[eq not_eq in not_in].freeze
+
       attr_reader :resource, :condition, :related_class
 
       # Instantiate a `ActiveFilter`
       #
       # @param resource [ActiveAdmin::Resource] current resource
       # @param condition [Ransack::Nodes::Condition] applied ransack condition
-      def initialize(resource, condition)
+      # @param view_context [ActionView::Base] where to evaluate a filter's collection proc.
+      #   Without it, collection procs are ignored.
+      def initialize(resource, condition, view_context: nil)
         @resource = resource
         @condition = condition
+        @view_context = view_context
         @related_class = find_class if find_class?
       end
 
@@ -20,7 +27,7 @@ module ActiveAdmin
         if related_class
           related_class.where(related_primary_key => condition_values)
         else
-          condition_values
+          condition_values.map { |value| value_labels.fetch(value.to_s, value) }
         end
       end
 
@@ -46,6 +53,8 @@ module ActiveAdmin
       end
 
       private
+
+      attr_reader :view_context
 
       def resource_class
         resource.resource_class
@@ -90,9 +99,56 @@ module ActiveAdmin
       end
 
       def filter
-        resource.filters[condition.key.to_sym] ||
-          resource.filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym] ||
-          resource.filters[name.to_sym]
+        submitted_filter || filters[name.to_sym]
+      end
+
+      # The filter whose input submits this condition. A filter that only shares
+      # the attribute's name may be for another model or a different set of fields.
+      def submitted_filter
+        filters[condition.key.to_sym] ||
+          filters[condition.key.delete_suffix("_#{condition.predicate.name}").to_sym]
+      end
+
+      # Building the default filters can query the database, so only do it once.
+      def filters
+        @filters ||= resource.filters
+      end
+
+      # Labels to display in place of the submitted values, keyed by value.
+      def value_labels
+        @value_labels ||= enum_labels.merge(collection_labels)
+      end
+
+      def enum_labels
+        # With multiple fields, the value is not only a value of the enum.
+        return {} unless value_predicate? && condition.attributes.one?
+
+        # Rails accepts either the enum's key or its database value.
+        enum = condition_attribute.klass.defined_enums.fetch(name.to_s, {})
+        enum.to_h { |key, value| [value.to_s, key.humanize] }.merge(enum.to_h { |key, _| [key, key.humanize] })
+      end
+
+      def collection_labels
+        return {} unless filters.key?(condition.key.to_sym) || value_predicate?
+
+        collection = filter_collection
+        return {} unless collection.is_a?(Array) || collection.is_a?(Hash)
+
+        collection.to_a.to_h do |option|
+          # An option is a value, or a label and value with optional HTML attributes.
+          label, value = Array(option).grep_v(Hash).values_at(0, -1)
+          [value.to_s, label]
+        end
+      end
+
+      def filter_collection
+        return unless submitted_filter
+
+        view_context ? view_context.evaluate_filter_collection(submitted_filter) : submitted_filter[:collection]
+      end
+
+      def value_predicate?
+        VALUE_PREDICATES.include?(condition.predicate.name)
       end
 
       def related_primary_key
