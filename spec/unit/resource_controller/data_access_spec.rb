@@ -285,5 +285,81 @@ RSpec.describe ActiveAdmin::ResourceController::DataAccess do
         controller.send(:in_paginated_batches, &Proc.new {})
       end
     end
+
+    describe "sorting" do
+      let(:http_params) { { order: "title_desc" } }
+
+      def batch_order(collection)
+        allow(controller).to receive(:collection).and_return(collection)
+        controller.send(:paginated_collection).to_sql[/ORDER BY (.*) LIMIT/, 1]
+      end
+
+      it "ends with the primary key" do
+        expect(batch_order(Post.order(:title))).to eq '"posts"."title" ASC, "posts"."id" DESC'
+      end
+
+      it "uses the primary key alone when the collection has no order" do
+        expect(batch_order(Post.all)).to eq '"posts"."id" DESC'
+      end
+
+      it "keeps the order of a custom `order_by`" do
+        expect(batch_order(Post.order(Arel.sql("title desc NULLS LAST")))).to eq 'title desc NULLS LAST, "posts"."id" DESC'
+      end
+
+      it "qualifies the primary key in joins" do
+        expect(batch_order(Post.joins(:author).distinct)).to eq '"posts"."id" DESC'
+      end
+
+      it "uses every column of a composite primary key" do
+        model = Class.new(ApplicationRecord) do
+          self.table_name = "companies_stores"
+          self.primary_key = [:company_id, :store_id]
+        end
+
+        expect(batch_order(model.all)).to eq '"companies_stores"."company_id" DESC, "companies_stores"."store_id" DESC'
+      end
+
+      it "doesn't repeat the primary key in the default sort or a sort by id" do
+        [{}, { order: "id_desc" }, { order: "id_asc" }].each do |sort|
+          allow(controller).to receive(:params).and_return(ActionController::Parameters.new(sort))
+          chain = controller.send(:apply_sorting, Post.all)
+
+          expect(batch_order(chain)).to eq %("posts"."id" #{sort[:order] == "id_asc" ? "asc" : "desc"})
+        end
+      end
+
+      it "leaves a table without a primary key alone" do
+        model = Class.new(ApplicationRecord) { self.table_name = "companies_stores" }
+
+        expect(batch_order(model.order(:store_id))).to eq '"companies_stores"."store_id" ASC'
+      end
+
+      it "ends with the primary key in a custom select" do
+        [
+          Post.select("posts.*, 1 AS foo"),
+          Post.select("posts.*, (SELECT COUNT(DISTINCT tag_id) FROM taggings WHERE post_id = posts.id) AS tags_count")
+        ].each do |collection|
+          expect(batch_order(collection.order(:title))).to eq '"posts"."title" ASC, "posts"."id" DESC'
+        end
+      end
+
+      it "leaves grouped, distinct custom select and custom from queries alone" do
+        [
+          Post.group(:title).select(:title),
+          Post.select(:title).distinct,
+          Post.select("DISTINCT title"),
+          Post.select("distinct on (title) posts.*"),
+          Post.from("(SELECT title FROM posts) posts")
+        ].each do |collection|
+          expect(batch_order(collection.order("title"))).to eq "title"
+        end
+      end
+
+      it "leaves arrays alone" do
+        allow(controller).to receive(:collection).and_return(Kaminari.paginate_array([2, 1]))
+
+        expect(controller.send(:paginated_collection)).to eq [2, 1]
+      end
+    end
   end
 end
