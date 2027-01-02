@@ -281,6 +281,33 @@ RSpec.describe ActiveAdmin::FormBuilder do
     end
   end
 
+  context "when excluding attributes from inputs" do
+    it "accepts a single attribute" do
+      body = build_form { |f| f.inputs except: :title }
+
+      expect(body).to have_no_field("post[title]")
+      expect(body).to have_field("post[body]")
+    end
+
+    it "accepts an array of attributes and leaves it unchanged" do
+      except = [:title, :body]
+      body = build_form { |f| f.inputs except: except }
+
+      expect(body).to have_no_field("post[title]")
+      expect(body).to have_no_field("post[body]")
+      expect(body).to have_field("post[starred]")
+      expect(except).to eq [:title, :body]
+    end
+
+    it "excludes sensitive attributes as well" do
+      body = build_form({ url: "/users" }, User.new) { |f| f.inputs except: :first_name }
+
+      expect(body).to have_no_field("user[first_name]")
+      expect(body).to have_field("user[last_name]")
+      expect(body).to have_no_field("user[encrypted_password]")
+    end
+  end
+
   context "with semantic fields for" do
     let :body do
       build_form do |f|
